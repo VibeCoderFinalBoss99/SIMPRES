@@ -25,18 +25,19 @@ defineScreen('home', {
 
         showUser(view);
         showQueue(view);
-        loadToday(view, ctx);
+        // Petunjuk muncul setelah data hari ini tampil, supaya tombol geser ikut disorot.
+        const todayLoaded = loadToday(view, ctx).catch(() => {});
         loadRecap(view, ctx);
         loadUnread(view, ctx);
         enablePullRefresh(find(view, 'homeScroll'), () => { showQueue(view); return Promise.all([loadToday(view, ctx), loadRecap(view, ctx), loadUnread(view, ctx)]); });
-        later(ctx, 300, () => CoachMarks.showOnce('home', [
+        todayLoaded.then(() => later(ctx, 300, () => CoachMarks.showOnce('home', [
             { target: null, title: 'guide_welcome_title', body: 'guide_welcome_body' },
             { target: find(view, 'gridToday'), title: 'guide_today_title', body: 'guide_today_body' },
             { target: find(view, 'swipeCheckOut'), title: 'guide_checkout_title', body: 'guide_checkout_body' },
             { target: find(view, 'quickActions'), title: 'guide_quick_title', body: 'guide_quick_body' },
             { target: find(view, 'btnBell'), title: 'guide_bell_title', body: 'guide_bell_body' },
-            { target: find(view, 'navProfile'), title: 'guide_menu_title', body: 'guide_menu_body' },
-        ]));
+            { target: find(view, 'navProfile').parentElement, title: 'guide_menu_title', body: 'guide_menu_body' },
+        ])));
     },
 });
 
@@ -193,10 +194,6 @@ const shiftText = s => (s?.shift ? `${s.shift.name} · ${Format.clock(s.shift.st
 defineScreen('history', {
     layout: 'fragment_history',
     onReady(view, args, ctx) {
-        later(ctx, 500, () => CoachMarks.showOnce('history', [
-            { target: find(view, 'calendarHost'), title: 'guide_history_calendar_title', body: 'guide_history_calendar_body' },
-            { target: find(view, 'tabs'), title: 'guide_history_tabs_title', body: 'guide_history_tabs_body' },
-        ]));
         bindBottomNav(view, 'history');
         ctx.tab = 'tabAll';
         ctx.month = monthStart(new Date());
@@ -207,7 +204,11 @@ defineScreen('history', {
             const months = [...Array(12).keys()].map(i => addMonths(monthStart(new Date()), -i));
             choiceDialog(null, months.map(m => Format.monthTitle(m)), -1, i => { ctx.month = months[i]; loadHistory(view, ctx); });
         });
-        loadHistory(view, ctx);
+        // Petunjuk muncul setelah kalender terisi, supaya sorotannya mencakup seluruh kalender.
+        loadHistory(view, ctx).catch(() => {}).then(() => later(ctx, 300, () => CoachMarks.showOnce('history', [
+            { target: find(view, 'calendarHost'), title: 'guide_history_calendar_title', body: 'guide_history_calendar_body' },
+            { target: find(view, 'tabs'), title: 'guide_history_tabs_title', body: 'guide_history_tabs_body' },
+        ])));
         enablePullRefresh(find(view, 'scroll'), () => loadHistory(view, ctx));
     },
 });

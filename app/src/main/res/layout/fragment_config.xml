@@ -198,7 +198,8 @@
             style="@style/Button.Primary"
             android:id="@+id/btnSave"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/config_simpan_perubahan" />
     </LinearLayout>
 </LinearLayout>

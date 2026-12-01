@@ -99,54 +99,78 @@
                     android:layout_height="wrap_content"
                     android:text="@string/correction_jenis_masalah" />
             </LinearLayout>
+            <!-- Jenis masalah dua kolom sama lebar, tombol cukup tinggi untuk ditekan. -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:baselineAligned="false">
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipGps"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/correction_gps_tidak_akurat" />
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipNoInternet"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/correction_tidak_ada_internet"
                     android:layout_marginStart="8dp" />
             </LinearLayout>
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
+                android:baselineAligned="false"
                 android:layout_marginTop="8dp">
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipForgot"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/correction_lupa_absen" />
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipCamera"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/correction_kamera_bermasalah"
                     android:layout_marginStart="8dp" />
             </LinearLayout>
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
+                android:baselineAligned="false"
                 android:layout_marginTop="8dp">
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipOther"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/common_lainnya" />
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp" />
             </LinearLayout>
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -164,7 +188,8 @@
                 style="@style/Input"
                 android:id="@+id/etTime"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:text="@string/correction_06_58_wita"
                 android:background="@drawable/bg_input"
                 android:drawableStart="@drawable/ic_clock" />
@@ -184,7 +209,8 @@
                 style="@style/Input.Multiline"
                 android:id="@+id/etNote"
                 android:layout_width="match_parent"
-                android:layout_height="88dp"
+                android:layout_height="wrap_content"
+                android:minHeight="88dp"
                 android:text="@string/correction_saya_sudah_di_ruang"
                 android:background="@drawable/bg_input" />
             <LinearLayout
@@ -241,7 +267,8 @@
             style="@style/Button.Primary"
             android:id="@+id/btnSubmit"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/common_kirim_pengajuan" />
     </LinearLayout>
 </LinearLayout>

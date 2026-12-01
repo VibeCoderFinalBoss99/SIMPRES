@@ -87,10 +87,10 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
 
         showUser(view)
         showQueue(view)
-        loadToday(view)
+        // Petunjuk ditampilkan setelah data hari ini tampil, supaya tombol geser ikut disorot.
+        loadToday(view).invokeOnCompletion { showGuide(view) }
         loadRecap(view)
         loadUnread(view)
-        showGuide(view)
         checkUpdate()
         checkFakeGps()
         enableSwipeRefresh(view.findViewById(R.id.homeScroll)) {
@@ -297,7 +297,7 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
             GuideStep(view.findViewById(R.id.swipeCheckOut), R.string.guide_checkout_title, R.string.guide_checkout_body),
             GuideStep(view.findViewById(R.id.quickActions), R.string.guide_quick_title, R.string.guide_quick_body),
             GuideStep(view.findViewById(R.id.btnBell), R.string.guide_bell_title, R.string.guide_bell_body),
-            GuideStep(view.findViewById(R.id.navProfile), R.string.guide_menu_title, R.string.guide_menu_body),
+            GuideStep(view.findViewById<View>(R.id.navProfile).parent as View, R.string.guide_menu_title, R.string.guide_menu_body),
         ).filter { it.target?.isShown != false }) // tombol geser disembunyikan setelah check-out
     }
 }

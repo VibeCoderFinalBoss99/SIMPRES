@@ -144,15 +144,21 @@ class LeaveFormFragment : BaseFragment(R.layout.fragment_leave_form) {
         view.onClick(R.id.btnSubmit) { submit(view) }
     }
 
+    /** Tanggal ditampilkan 01/12/2026 supaya mudah dibaca; nilai untuk server (2026-12-01) disimpan di tag. */
     private fun datePicker(field: EditText, value: String) {
         field.isFocusable = false
-        field.setText(value)
+        setDate(field, LocalDate.parse(value))
         field.setOnClickListener {
-            val d = LocalDate.parse(field.text.toString())
+            val d = LocalDate.parse(field.tag as String)
             DatePickerDialog(requireContext(), { _, y, m, day ->
-                field.setText(LocalDate.of(y, m + 1, day).toString())
+                setDate(field, LocalDate.of(y, m + 1, day))
             }, d.year, d.monthValue - 1, d.dayOfMonth).show()
         }
+    }
+
+    private fun setDate(field: EditText, date: LocalDate) {
+        field.tag = date.toString()
+        field.setText("%02d/%02d/%d".format(date.dayOfMonth, date.monthValue, date.year))
     }
 
     private fun timePicker(field: EditText, value: String) {
@@ -191,7 +197,7 @@ class LeaveFormFragment : BaseFragment(R.layout.fragment_leave_form) {
         }
     }
 
-    private fun text(view: View, id: Int) = view.findViewById<EditText>(id).text.toString().trim()
+    private fun text(view: View, id: Int) = view.findViewById<EditText>(id).let { (it.tag as? String) ?: it.text.toString().trim() }
 
     private fun submit(view: View) {
         val fields = if (type == "sakit" || type == "cuti") {

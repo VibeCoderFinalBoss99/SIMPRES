@@ -28,7 +28,7 @@
 .s-Button_Danger{font-weight:400;font-size:16px;color:var(--white);min-height:56px;padding-left:20px;padding-right:20px}
 .s-Input{font-weight:300;font-size:14px;color:var(--ink);padding-left:15px;padding-right:15px}
 .s-Input_Multiline{font-weight:300;font-size:14px;color:var(--ink);padding-left:15px;padding-right:15px;padding-top:14px;padding-bottom:14px}
-.s-Option{font-weight:400;font-size:13px;padding-left:14px;padding-right:14px}
+.s-Option{font-weight:400;font-size:13px;min-height:44px;padding-left:14px;padding-right:14px;padding-top:6px;padding-bottom:6px}
 .bg-bg_badge{background-color:var(--success);border:3px solid var(--surface);border-radius:50%}
 .bg-bg_bar{background-color:var(--white);border-radius:3px}
 .bg-bg_bar_tint{background-color:var(--primary_tint);border-radius:12px}

@@ -347,7 +347,8 @@
             style="@style/Button.Secondary"
             android:id="@+id/btnPrimary"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/leave_accepted_kembali_ke_daftar_izin" />
     </LinearLayout>
 </LinearLayout>

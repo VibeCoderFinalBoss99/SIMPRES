@@ -15,7 +15,7 @@
 
     <div class="card flush">
         <div class="table-wrap">
-            <table>
+            <table class="stack">
                 <thead>
                 <tr>
                     <th>Nama shift</th>
@@ -29,12 +29,12 @@
                 <tbody>
                 @forelse ($shifts as $shift)
                     <tr>
-                        <td>{{ $shift->name }}</td>
-                        <td>{{ substr($shift->start_time, 0, 5) }}</td>
-                        <td>{{ substr($shift->end_time, 0, 5) }}</td>
-                        <td>{{ $shift->late_tolerance_min }} menit</td>
-                        <td class="num">{{ $shift->schedules_count }}</td>
-                        <td>
+                        <td data-label="Nama shift">{{ $shift->name }}</td>
+                        <td data-label="Jam masuk">{{ substr($shift->start_time, 0, 5) }}</td>
+                        <td data-label="Jam pulang">{{ substr($shift->end_time, 0, 5) }}</td>
+                        <td data-label="Toleransi terlambat">{{ $shift->late_tolerance_min }} menit</td>
+                        <td class="num" data-label="Dipakai di jadwal">{{ $shift->schedules_count }}</td>
+                        <td data-label="Aksi">
                             <div class="actions">
                                 <a href="{{ route('admin.shift.edit', $shift) }}" class="btn secondary small">Ubah</a>
                                 <form method="POST" action="{{ route('admin.shift.destroy', $shift) }}"

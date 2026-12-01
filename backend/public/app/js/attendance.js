@@ -263,6 +263,11 @@ function showLocalPreview(view, ctx, location) {
     showAddress(view, ctx, location);
     setText(find(view, 'tvAccuracy'), S('checkin_accuracy', Math.round(location.accuracy)));
     setText(find(view, 'tvAreaTitle'), S(inside ? 'checkin_inside' : 'checkin_outside'));
+    // Ikon ikut status: centang hijau di dalam area, tanda peringatan merah di luar area.
+    setBg(find(view, 'tileArea'), inside ? 'bg_tile_success' : 'bg_tile_danger');
+    const ic = find(view, 'ivArea');
+    setImage(ic, inside ? 'ic_check_circle' : 'ic_warning');
+    setTint(ic, inside ? 'success' : 'danger');
 }
 
 /** Nama tempat dari titik GPS (pengganti Geocoder Android). Jika gagal, cukup "Koordinat GPS". */

@@ -113,14 +113,14 @@ class HistoryFragment : BaseFragment(R.layout.fragment_history) {
         calendar = MonthCalendar(view.findViewById(R.id.calendarHost), { month = it; load(view) }, { scrollTo(view, it) })
         singleChoice(view, R.id.tabAll, R.id.tabRoutine, R.id.tabField) { tab = it; load(view) }
         view.onClick(R.id.btnFilter) { pickMonth(view) }
-        load(view)
-        view.post {
+        // Petunjuk muncul setelah kalender terisi, supaya sorotannya mencakup seluruh kalender.
+        load(view).invokeOnCompletion { view.post {
             if (!isAdded) return@post
             com.simpres.app.ui.CoachMarks.showOnce(requireActivity(), "history", listOf(
                 com.simpres.app.ui.GuideStep(view.findViewById(R.id.calendarHost), R.string.guide_history_calendar_title, R.string.guide_history_calendar_body),
                 com.simpres.app.ui.GuideStep(view.findViewById(R.id.tabs), R.string.guide_history_tabs_title, R.string.guide_history_tabs_body),
             ))
-        }
+        } }
         enableSwipeRefresh(view.findViewById(R.id.scroll)) { listOf(load(view)) }
     }
 

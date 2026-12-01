@@ -393,7 +393,7 @@ const CoachMarks = {
                 setText(find(card, 'tvGuideBody'), S(step.body));
                 setText(find(card, 'btnGuideNext'), S(i === steps.length - 1 ? 'guide_done' : 'guide_next'));
                 show(find(card, 'btnGuideBack'), i > 0);
-                find(card, 'btnGuideSkip').style.visibility = i === steps.length - 1 ? 'hidden' : '';
+                find(card, 'btnGuideSkip').style.display = i === steps.length - 1 ? 'none' : '';
                 const gap = 14, h = card.offsetHeight;
                 const below = hole.y + hole.h + gap;
                 let y = !r ? (o.height - h) / 2 : below + h < o.height - gap ? below : hole.y - gap - h;

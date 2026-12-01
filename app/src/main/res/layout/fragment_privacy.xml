@@ -321,7 +321,8 @@
             style="@style/Button.Secondary"
             android:id="@+id/btnOpenSettings"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/privacy_buka_pengaturan_android" />
     </LinearLayout>
 </LinearLayout>

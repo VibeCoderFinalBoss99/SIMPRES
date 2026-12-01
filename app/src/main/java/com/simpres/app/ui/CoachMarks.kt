@@ -104,7 +104,7 @@ private class GuideOverlay(
             card.findViewById<Button>(R.id.btnGuideNext)
                 .setText(if (i == steps.lastIndex) R.string.guide_done else R.string.guide_next)
             card.findViewById<View>(R.id.btnGuideBack).visibility = if (i == 0) View.GONE else View.VISIBLE
-            card.findViewById<View>(R.id.btnGuideSkip).visibility = if (i == steps.lastIndex) View.INVISIBLE else View.VISIBLE
+            card.findViewById<View>(R.id.btnGuideSkip).visibility = if (i == steps.lastIndex) View.GONE else View.VISIBLE
             placeCard()
             invalidate()
         }

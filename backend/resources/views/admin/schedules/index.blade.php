@@ -12,9 +12,11 @@
 
 @section('content')
     <div class="toolbar">
-        <a class="btn secondary" href="{{ route('admin.jadwal.index', ['minggu' => $weekStart->copy()->subWeek()->toDateString()]) }}" title="Minggu sebelumnya">@include('admin.icon', ['name' => 'chevron-left'])</a>
-        <span class="btn secondary" style="cursor:default">@include('admin.icon', ['name' => 'calendar']) {{ $weekStart->translatedFormat('d M') }} – {{ $weekStart->copy()->addDays(6)->translatedFormat('d M Y') }}</span>
-        <a class="btn secondary" href="{{ route('admin.jadwal.index', ['minggu' => $weekStart->copy()->addWeek()->toDateString()]) }}" title="Minggu berikutnya">@include('admin.icon', ['name' => 'chevron-right'])</a>
+        <div class="week-nav">
+            <a class="btn secondary" href="{{ route('admin.jadwal.index', ['minggu' => $weekStart->copy()->subWeek()->toDateString()]) }}" title="Minggu sebelumnya">@include('admin.icon', ['name' => 'chevron-left'])</a>
+            <span class="btn secondary range" style="cursor:default">@include('admin.icon', ['name' => 'calendar']) {{ $weekStart->translatedFormat('d M') }} – {{ $weekStart->copy()->addDays(6)->translatedFormat('d M Y') }}</span>
+            <a class="btn secondary" href="{{ route('admin.jadwal.index', ['minggu' => $weekStart->copy()->addWeek()->toDateString()]) }}" title="Minggu berikutnya">@include('admin.icon', ['name' => 'chevron-right'])</a>
+        </div>
         <span class="grow"></span>
         <a class="btn secondary" href="{{ route('admin.shift.index') }}">Kelola shift</a>
         <a class="btn secondary" href="#isi-sekaligus">Isi jadwal sekaligus</a>

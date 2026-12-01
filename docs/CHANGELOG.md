@@ -125,3 +125,23 @@ Minggu pengujian fitur dan perbaikan bug.
 ### Diperbaiki
 - Teks tombol biru di versi web tampil putih (sebelumnya abu-abu gelap).
 - Tombol Menu Admin Web di layar kecil lebih jelas.
+
+## [0.4.1] – 1 Desember 2026
+
+### Diperbaiki
+- Petunjuk di layar langkah terakhir: tombol **Saya Mengerti** terpotong. Tombol kini memanjang sesuai teks dan tidak ada ruang kosong di bawahnya.
+- Langkah petunjuk **Geser untuk absen** tidak pernah muncul; petunjuk Beranda dan Riwayat kini tampil setelah data selesai dimuat, sehingga sorotannya tepat.
+- Teks petunjuk tombol geser menyebut "lingkaran biru"; diganti menjadi "kotak kuning bergambar panah" sesuai tampilan.
+- Tulisan terpotong saat huruf HP diperbesar: semua tombol, label, dan kolom isian kini ikut memanjang.
+- Pilihan jenis izin dan jenis masalah koreksi kini tersusun dua kolom (sebelumnya pilihan terakhir terpotong); tombolnya lebih tinggi supaya mudah ditekan.
+- Tab Izin & Cuti (Semua, Menunggu, Diterima, Ditolak) kini selalu terlihat tanpa digeser.
+- Label Jam Masuk dan Jam Pulang di Beranda kini sejajar dalam satu baris.
+- Ikon di halaman check-in kini tanda peringatan merah saat di luar area (sebelumnya tetap centang hijau). Jarak jauh ditulis dalam km, misalnya "29,7 km".
+- Tanggal di formulir izin ditulis 01/12/2026. Judul kelompok di Konfigurasi menjadi "Akun". Tulisan versi lama "v1.0" dihapus.
+
+### Diubah (Admin Web)
+- Tampilan HP: tombol Menu, kolom cari, dan lonceng dalam satu baris; judul halaman selebar layar.
+- Tabel Pegawai, Dashboard, Audit Log, dan Shift tampil sebagai kartu di HP. Laporan Shift tampil sebagai kartu sejak ukuran tablet.
+- Roster di HP: navigasi minggu satu baris, kolom nama tetap terlihat saat tabel digeser, keterangan warna tidak terpotong.
+- Jam per shift di Rekap ditulis ringkas (misalnya "53j 44m").
+- Buku panduan pegawai dan admin diperbarui dengan gambar terbaru.

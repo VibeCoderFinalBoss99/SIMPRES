@@ -442,6 +442,9 @@ def element(el, parent_kind, overrides=None, root=False):
                     css['align-items'] = gv or 'center'
         if g(attrs, 'maxLines', style) == '1' or g(attrs, 'singleLine') == 'true':
             classes.append('one-line')
+        if g(attrs, 'autoSizeTextType', style) == 'uniform':
+            # Huruf mengecil sendiri sampai teks muat satu baris (lihat fitText di core.js).
+            html_attrs['data-fit'] = (px(g(attrs, 'autoSizeMinTextSize', style)) or '9px').replace('px', '')
         t = html.escape(text(g(attrs, 'text')))
         ds, de = g(attrs, 'drawableStart', style), g(attrs, 'drawableEnd', style)
         dtint = color(g(attrs, 'drawableTint', style))

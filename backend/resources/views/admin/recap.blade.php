@@ -13,6 +13,8 @@
         $h = intdiv($minutes, 60); $m = $minutes % 60;
         return $sign.trim(($h ? $h.' jam ' : '').($m ? $m.' menit' : ''));
     };
+    // Kolom per shift: ringkas "6j 41m" supaya tidak pecah baris.
+    $short = fn (int $m) => $m ? intdiv($m, 60).'j '.str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT).'m' : '-';
     $isShift = $type === 'shift';
     $query = ['month' => $month->format('Y-m'), 'jenis' => $type];
     $label = \App\Http\Controllers\Admin\RecapController::TYPES[$type];
@@ -86,7 +88,7 @@
                         </td>
                         @if ($isShift)
                             @foreach ($shifts as $shift)
-                                <td class="num" data-label="{{ $shift->name }}">{{ \App\Http\Controllers\Admin\RecapController::hours($row->per_shift[$shift->name] ?? 0) }}</td>
+                                <td class="num" data-label="{{ $shift->name }}"><span class="nowrap">{{ $short($row->per_shift[$shift->name] ?? 0) }}</span></td>
                             @endforeach
                         @endif
                         <td class="num" data-label="Jam wajib">{{ $duration($row->required_minutes) }}</td>

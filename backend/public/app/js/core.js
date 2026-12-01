@@ -7,7 +7,7 @@
 
 const API_URL = new URL('../api/', location.href).href;
 /** Versi tampilan web (sama dengan versi aplikasi Android). */
-const WEB_VERSION = '0.4.0';
+const WEB_VERSION = '0.4.1';
 
 // ------------------------------------------------------------------ teks dan ikon dari res Android
 /** getString(R.string.x, a, b) dengan format %1$s / %d / %s seperti Android. */
@@ -136,7 +136,7 @@ const Format = {
     longDay(d) { return `${ID_DAYS[d.getDay()]}, ${d.getDate()} ${ID_MONTHS[d.getMonth()]} ${d.getFullYear()}`; },
     monthTitle(d) { return `${ID_MONTHS[d.getMonth()]} ${d.getFullYear()}`; },
     month(d) { return isoDate(d).slice(0, 7); },
-    meters(v) { return v === null || v === undefined ? '-' : `${Math.round(v)} m`; },
+    meters(v) { return v === null || v === undefined ? '-' : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')} km` : `${Math.round(v)} m`; },
     nowTime() { const d = new Date(); return `${pad2(d.getHours())}.${pad2(d.getMinutes())}`; },
     attendanceStatus(s) { return { hadir: 'Tepat waktu', terlambat: 'Terlambat', izin: 'Izin', alpa: 'Tidak masuk kerja' }[s] || s; },
     leaveType(t) { return { izin_keluar: 'Izin keluar jam kerja', sakit: 'Izin sakit', cuti: 'Cuti' }[t] || 'Izin lainnya'; },
@@ -306,7 +306,23 @@ function render(entry, direction) {
     onClick(view, 'btnClose', () => backTo('home'));
     def.onReady(view, ctx.args, ctx);
     IconMotion.apply(view);
+    fitText(view);
 }
+
+/** Teks dengan data-fit (autoSizeTextType di Android) dikecilkan sampai muat satu baris. */
+function fitText(root) {
+    root.querySelectorAll('[data-fit]').forEach(e => {
+        e.style.fontSize = '';
+        e.style.whiteSpace = 'nowrap';
+        let size = parseFloat(getComputedStyle(e).fontSize);
+        const min = parseFloat(e.dataset.fit) || 9;
+        while (e.scrollWidth > e.clientWidth + 1 && size > min) {
+            size -= 0.5;
+            e.style.fontSize = size + 'px';
+        }
+    });
+}
+window.addEventListener('resize', () => { const app = document.getElementById('app'); if (app) fitText(app); });
 
 function destroy(entry) {
     if (!entry?.ctx) return;

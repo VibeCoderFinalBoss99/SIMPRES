@@ -23,7 +23,7 @@ OUT = ROOT / 'backend' / 'public' / 'panduan'
 FONTS = ROOT / 'backend' / 'public' / 'fonts'
 LOGO = ROOT / 'docs' / 'logo.png'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-VERSION = '0.4.0'
+VERSION = '0.4.1'
 DATE = 'Desember 2026'
 MARKS = json.loads((SHOTS / 'marks.json').read_text(encoding='utf-8')) if (SHOTS / 'marks.json').exists() else {}
 
@@ -262,7 +262,7 @@ def employee_book():
         f'{phone("app_06_checkin_success.png", "Check-in berhasil", [("#cardWorkInfo", 4)])}</div>'
         + steps(
             'Pastikan GPS menyala dan Anda sudah berada di Puskesmas.',
-            'Di Beranda, tekan lingkaran kuning pada tombol <b>Geser untuk Check-in</b>, lalu geser sampai ujung kanan.',
+            'Di Beranda, tekan kotak kuning bergambar panah pada tombol <b>Geser untuk Check-in</b>, lalu geser sampai ujung kanan.',
             'Tunggu beberapa detik. Aplikasi mencari lokasi Anda lalu mengirim absen.',
             'Muncul <b>Check-in berhasil!</b> dan kotak <b>jam kerja hari ini</b> (contoh: 07.30–14.00, 6 jam 30 menit). '
             'Notifikasi yang sama juga muncul di HP.')
@@ -300,7 +300,7 @@ def employee_book():
             'Tekan <b>Jadwal</b> di menu bawah untuk melihat shift Anda di bulan ini dan bulan depan.'))
 
     b.chapter('Izin, Sakit, dan Cuti', 'Mengajukan izin tidak masuk atau keluar jam kerja', side('app_12_leave_form.png', 'Ajukan Izin',
-        [('^#chipOut', 2), ('#etDate', 3), ('#rowAttach', 4), ('#btnSubmit', 5)],
+        [('^#chipOut|^#chipOther', 2), ('#etDate', 3), ('#rowAttach', 4), ('#btnSubmit', 5)],
         steps('Di Beranda, tekan <b>Ajukan Izin &amp; Cuti</b>.',
               'Pilih jenis: <b>Keluar jam kerja</b>, <b>Sakit</b>, <b>Cuti</b>, atau <b>Lainnya</b>.',
               'Isi tanggal (dan jam untuk izin keluar), tulis alasan.',
@@ -310,7 +310,7 @@ def employee_book():
             'tidak dihitung sebagai jam kerja wajib.')))
 
     b.chapter('Koreksi Absensi', 'Jika lupa absen atau jam absen salah', side('app_13_correction.png', 'Ajukan Koreksi',
-        [('#tvTarget', 2), ('^#chipGps', 3), ('#etTime', 4), ('#btnSubmit', 5)],
+        [('#tvTarget', 2), ('^#chipGps|^#chipOther', 3), ('#etTime', 4), ('#btnSubmit', 5)],
         steps('Di Beranda, tekan <b>Koreksi Absensi</b>.',
               'Pilih absensi yang ingin dikoreksi.',
               'Pilih jenis masalah, misalnya <b>Lupa absen</b> atau <b>GPS tidak akurat</b>.',

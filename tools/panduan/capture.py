@@ -40,8 +40,8 @@ MARKS = {
     'app_10_field_duty': ['#tvDutyType', '#boxPhoto', '#etReason', '#btnSubmit'],
     'app_11_history': ['#btnPrevMonth', '#btnNextMonth', '#calendarGrid', '#calendarSummary'],
     'app_11b_history_hours': ['#dayList > :first-child', '#dayList > :nth-child(2)'],
-    'app_12_leave_form': ['^#chipOut', '#etDate', '#etReason', '#rowAttach', '#btnSubmit'],
-    'app_13_correction': ['#tvTarget', '^#chipGps', '#etTime', '#rowAttach', '#btnSubmit'],
+    'app_12_leave_form': ['^#chipOut|^#chipOther', '#etDate', '#etReason', '#rowAttach', '#btnSubmit'],
+    'app_13_correction': ['#tvTarget', '^#chipGps|^#chipOther', '#etTime', '#rowAttach', '#btnSubmit'],
     'app_14_notification': ['#tvMarkRead', '#listContent > :first-child'],
     'app_16_profile_help': ['#btnGuidePdf', '#tvShowGuide', '#btnCheckUpdate', '#btnLogout'],
     'admin_02_dashboard': ['.stats', '.menu', 'text=Lihat semua'],
@@ -70,9 +70,16 @@ def collect(page, shot):
             if (s.startsWith('^')) { const e = document.querySelector(s.slice(1)); return e && e.parentElement; }
             return [...document.querySelectorAll(s)].find(e => e.offsetParent !== null || e.getClientRects().length);
         };
+        // "a|b": satu penanda yang membingkai gabungan beberapa elemen (misalnya dua baris pilihan).
+        const box = s => {
+            const rs = s.split('|').map(pick).filter(Boolean).map(e => e.getBoundingClientRect());
+            if (!rs.length) return null;
+            const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
+            const rr = Math.max(...rs.map(r => r.right)), b = Math.max(...rs.map(r => r.bottom));
+            return {left: l, top: t, right: rr, bottom: b, width: rr - l};
+        };
         for (const s of sels) {
-            const e = pick(s); if (!e) continue;
-            const r = e.getBoundingClientRect();
+            const r = box(s); if (!r) continue;
             if (r.width < 2 || r.bottom < 0 || r.top > vh) continue;
             out[s] = [Math.max(0, r.left), Math.max(0, r.top), Math.min(vw, r.right) - Math.max(0, r.left), Math.min(vh, r.bottom) - Math.max(0, r.top)];
         }

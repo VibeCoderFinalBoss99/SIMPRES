@@ -263,6 +263,13 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
         showAddress(v, location)
         v.findViewById<TextView>(R.id.tvAccuracy).text = getString(R.string.checkin_accuracy, location.accuracy.toInt())
         v.findViewById<TextView>(R.id.tvAreaTitle).setText(if (inside) R.string.checkin_inside else R.string.checkin_outside)
+        // Ikon ikut status: centang hijau di dalam area, tanda peringatan merah di luar area.
+        v.findViewById<View>(R.id.tileArea).setBackgroundResource(if (inside) R.drawable.bg_tile_success else R.drawable.bg_tile_danger)
+        v.findViewById<android.widget.ImageView>(R.id.ivArea).apply {
+            setImageResource(if (inside) R.drawable.ic_check_circle else R.drawable.ic_warning)
+            imageTintList = android.content.res.ColorStateList.valueOf(
+                ContextCompat.getColor(context, if (inside) R.color.success else R.color.danger))
+        }
     }
 }
 

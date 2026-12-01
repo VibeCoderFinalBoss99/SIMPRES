@@ -260,7 +260,9 @@ class AttendanceValidator
         }
 
         if ($distance > $location->radius_m) {
-            return 'Anda berada di luar radius Puskesmas (jarak '.round($distance).' m, maksimal '.$location->radius_m.' m).';
+            $far = $distance >= 1000 ? str_replace('.', ',', (string) round($distance / 1000, 1)).' km' : round($distance).' m';
+
+            return 'Anda berada di luar radius Puskesmas (jarak '.$far.', maksimal '.$location->radius_m.' m).';
         }
 
         return null;

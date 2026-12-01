@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/svg+xml" href="{{ asset('img/logo.svg') }}">
     <title>@yield('title', 'Admin') - SIMPRES</title>
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}">
 </head>
 <body>
 @php
@@ -81,7 +81,7 @@
             <div class="topbar-tools">
                 <form class="search" method="GET" action="{{ route('admin.pegawai.index') }}">
                     @include('admin.icon', ['name' => 'search'])
-                    <input type="search" name="q" placeholder="Cari pegawai atau data..." value="{{ request()->is('admin/pegawai') ? request('q') : '' }}">
+                    <input type="search" name="q" placeholder="Cari pegawai..." value="{{ request()->is('admin/pegawai') ? request('q') : '' }}">
                 </form>
                 <a class="bell" href="{{ $changeRequests > 0 ? route('admin.dashboard').'#permintaan' : route('admin.pengajuan.index') }}"
                    title="{{ $newSubmissions }} pengajuan baru · {{ $changeRequests }} permintaan perubahan data">

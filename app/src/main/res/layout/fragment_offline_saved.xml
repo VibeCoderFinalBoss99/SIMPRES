@@ -187,14 +187,16 @@
             style="@style/Button.Secondary"
             android:id="@+id/btnRetry"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/offline_saved_coba_kirim_sekarang"
             android:drawableStart="@drawable/ic_refresh" />
         <Button
             style="@style/Button.Primary"
             android:id="@+id/btnPrimary"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/common_kembali_ke_beranda"
             android:layout_marginTop="10dp" />
     </LinearLayout>

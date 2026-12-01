@@ -380,7 +380,8 @@
                     style="@style/Button.Primary"
                     android:id="@+id/btnGuidePdf"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
                     android:layout_marginTop="14dp"
                     android:drawableStart="@drawable/ic_download"
                     android:text="@string/help_download_guide" />
@@ -388,7 +389,8 @@
                     style="@style/Button.Tint"
                     android:id="@+id/tvShowGuide"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
                     android:layout_marginTop="10dp"
                     android:drawableStart="@drawable/ic_info"
                     android:text="@string/profile_show_guide" />
@@ -396,7 +398,8 @@
                     style="@style/Button.Tint"
                     android:id="@+id/btnCheckUpdate"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
                     android:layout_marginTop="10dp"
                     android:drawableStart="@drawable/ic_refresh"
                     android:text="@string/help_check_update" />
@@ -413,7 +416,8 @@
                 style="@style/Button.DangerOutline"
                 android:id="@+id/btnLogout"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:text="@string/common_keluar"
                 android:drawableStart="@drawable/ic_logout"
                 android:layout_marginTop="14dp" />

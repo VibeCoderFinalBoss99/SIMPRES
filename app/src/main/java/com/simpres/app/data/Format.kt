@@ -35,7 +35,10 @@ object Format {
         return listOfNotNull(if (h > 0) "$h jam" else null, if (m > 0 || h == 0) "$m menit" else null).joinToString(" ")
     }
 
-    fun meters(value: Double?): String = value?.let { "${it.roundToInt()} m" } ?: "-"
+    /** Jarak: di bawah 1 km dalam meter ("85 m"), di atasnya dalam km ("29,7 km") supaya mudah dibaca. */
+    fun meters(value: Double?): String = value?.let {
+        if (it >= 1000) "%.1f km".format(Locale("id"), it / 1000) else "${it.roundToInt()} m"
+    } ?: "-"
 
     fun nowTime(): String = LocalTime.now().format(clock)
 

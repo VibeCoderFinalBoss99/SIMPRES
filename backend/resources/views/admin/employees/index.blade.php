@@ -22,7 +22,7 @@
 
     <div class="card flush">
         <div class="table-wrap">
-            <table>
+            <table class="stack">
                 <thead>
                 <tr>
                     <th>Pegawai</th>
@@ -35,14 +35,14 @@
                 <tbody>
                 @forelse ($users as $user)
                     <tr>
-                        <td>
+                        <td data-label="Pegawai">
                             <div class="person">
                                 <span class="avatar">{{ $initials($user->name) }}</span>
                                 <span><strong>{{ $user->name }}</strong><small>{{ $user->position }} · {{ \App\Models\User::WORK_TYPES[$user->work_type] ?? '' }}</small><small>{{ $user->email }}</small></span>
                             </div>
                         </td>
-                        <td style="font-size:12.5px">{{ $user->nip }}</td>
-                        <td>
+                        <td style="font-size:12.5px" data-label="NIP">{{ $user->nip }}</td>
+                        <td data-label="Jenis kerja">
                             @if ($user->role === 'admin')
                                 <span class="muted">-</span>
                             @else
@@ -52,13 +52,13 @@
                                 </small>
                             @endif
                         </td>
-                        <td>
+                        <td data-label="Peran & status">
                             <span class="badge {{ $user->role === 'admin' ? 'blue' : '' }}">{{ ucfirst($user->role) }}</span>
                             <span class="badge {{ $user->is_active ? 'aktif' : 'nonaktif' }}" style="margin-left:4px">
                                 {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}
                             </span>
                         </td>
-                        <td>
+                        <td data-label="Aksi">
                             <div class="actions">
                                 <a href="{{ route('admin.pegawai.edit', $user) }}" class="btn secondary small" title="Ubah data pegawai">Ubah</a>
                                 @unless ($user->is(auth()->user()))

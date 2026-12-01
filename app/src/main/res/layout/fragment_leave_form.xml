@@ -47,36 +47,68 @@
                 android:layout_height="wrap_content"
                 android:text="@string/leave_form_jenis_izin"
                 android:layout_marginTop="8dp" />
+            <!-- Jenis izin 2 x 2 supaya keempat pilihan selalu terlihat, juga saat huruf HP diperbesar. -->
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
+                android:baselineAligned="false"
                 android:layout_marginTop="8dp">
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipOut"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/leave_form_keluar_jam_kerja" />
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipSick"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/leave_form_sakit"
                     android:layout_marginStart="8dp" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="false"
+                android:layout_marginTop="8dp">
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipLeave"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
-                    android:text="@string/leave_form_cuti"
-                    android:layout_marginStart="8dp" />
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:text="@string/leave_form_cuti" />
                 <TextView
                     style="@style/Option"
                     android:id="@+id/chipOther"
-                    android:layout_width="wrap_content"
-                    android:layout_height="38dp"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:minHeight="44dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
                     android:text="@string/common_lainnya"
                     android:layout_marginStart="8dp" />
             </LinearLayout>
@@ -101,7 +133,8 @@
                     style="@style/Input"
                     android:id="@+id/etDate"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="52dp"
                     android:text="@string/leave_form_rabu_28_oktober_2026"
                     android:background="@drawable/bg_input"
                     android:drawableStart="@drawable/ic_calendar" />
@@ -130,7 +163,8 @@
                             style="@style/Input"
                             android:id="@+id/etFrom"
                             android:layout_width="match_parent"
-                            android:layout_height="52dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
                             android:text="@string/leave_form_10_00_wita"
                             android:background="@drawable/bg_input"
                             android:drawableStart="@drawable/ic_clock" />
@@ -157,7 +191,8 @@
                             style="@style/Input"
                             android:id="@+id/etTo"
                             android:layout_width="match_parent"
-                            android:layout_height="52dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
                             android:text="@string/leave_form_11_30_wita"
                             android:background="@drawable/bg_input"
                             android:drawableStart="@drawable/ic_clock" />
@@ -179,7 +214,8 @@
                     style="@style/Input.Multiline"
                     android:id="@+id/etReason"
                     android:layout_width="match_parent"
-                    android:layout_height="100dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="100dp"
                     android:text="@string/leave_form_mengurus_berkas_bpjs_di"
                     android:background="@drawable/bg_input" />
                 <LinearLayout
@@ -274,7 +310,8 @@
                             style="@style/Input"
                             android:id="@+id/etStart"
                             android:layout_width="match_parent"
-                            android:layout_height="52dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
                             android:text="@string/leave_form_26_okt_2026"
                             android:background="@drawable/bg_input"
                             android:drawableStart="@drawable/ic_calendar" />
@@ -301,7 +338,8 @@
                             style="@style/Input"
                             android:id="@+id/etEnd"
                             android:layout_width="match_parent"
-                            android:layout_height="52dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="52dp"
                             android:text="@string/leave_form_27_okt_2026"
                             android:background="@drawable/bg_input"
                             android:drawableStart="@drawable/ic_calendar" />
@@ -324,7 +362,8 @@
                     style="@style/Input.Multiline"
                     android:id="@+id/etComplaint"
                     android:layout_width="match_parent"
-                    android:layout_height="100dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="100dp"
                     android:text="@string/common_demam_dan_flu_sejak"
                     android:background="@drawable/bg_input" />
                 <LinearLayout
@@ -433,7 +472,8 @@
             style="@style/Button.Primary"
             android:id="@+id/btnSubmit"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/common_kirim_pengajuan" />
     </LinearLayout>
 </LinearLayout>

@@ -110,7 +110,8 @@
             style="@style/Button.Primary"
             android:id="@+id/btnBackToLogin"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/reset_sent_kembali_ke_halaman_masuk" />
         <TextView
             style="@style/T.Link"

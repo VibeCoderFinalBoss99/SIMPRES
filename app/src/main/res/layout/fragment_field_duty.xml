@@ -78,7 +78,8 @@
                 style="@style/Input"
                 android:id="@+id/tvDutyType"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:text=""
                 android:hint="@string/duty_place_hint"
                 android:background="@drawable/bg_input"
@@ -105,7 +106,8 @@
                 style="@style/Input"
                 android:id="@+id/etLetterNo"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 android:hint="@string/field_duty_contoh_094_pkm_smb"
                 android:background="@drawable/bg_input" />
             <LinearLayout
@@ -124,7 +126,8 @@
                 style="@style/Input.Multiline"
                 android:id="@+id/etReason"
                 android:layout_width="match_parent"
-                android:layout_height="76dp"
+                android:layout_height="wrap_content"
+                android:minHeight="76dp"
                 android:text="@string/field_duty_pelayanan_imunisasi_dan_penimban"
                 android:background="@drawable/bg_input" />
             <LinearLayout
@@ -218,7 +221,8 @@
             style="@style/Button.Primary"
             android:id="@+id/btnSubmit"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/field_duty_kirim_untuk_ditinjau" />
     </LinearLayout>
 </LinearLayout>

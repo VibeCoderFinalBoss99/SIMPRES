@@ -125,7 +125,7 @@
     <string name="common_tutup">Tutup</string>
     <string name="common_waktu">Waktu</string>
     <string name="config_ajukan_perubahan_informasi">Ajukan Perubahan Informasi</string>
-    <string name="config_geofence_lokasi">Geofence &amp; lokasi</string>
+    <string name="config_geofence_lokasi">Akun</string>
     <string name="config_konfigurasi">Konfigurasi</string>
     <string name="config_nama_pegawai">Nama Pegawai</string>
     <string name="config_reset_kata_sandi">Reset Kata Sandi</string>
@@ -318,7 +318,7 @@
     <string name="guide_checkin_title">Tombol absen</string>
     <string name="guide_checkin_body">Tekan tombol ini untuk check-in. Absensi sah otomatis jika kamu berada dalam radius Puskesmas yang diatur admin.</string>
     <string name="guide_checkout_title">Geser untuk absen</string>
-    <string name="guide_checkout_body">Saat datang: tekan lingkaran biru lalu geser sampai ujung kanan untuk check-in. Saat pulang: lakukan hal yang sama untuk check-out. Pastikan Anda berada di Puskesmas dan GPS menyala.</string>
+    <string name="guide_checkout_body">Saat datang: tekan kotak kuning bergambar panah, lalu geser sampai ujung kanan untuk check-in. Saat pulang: lakukan hal yang sama untuk check-out. Pastikan Anda berada di Puskesmas dan GPS menyala.</string>
     <string name="guide_sync_title">Status sinkronisasi</string>
     <string name="guide_sync_body">Jika sinyal hilang, absensi disimpan dulu di HP dan dikirim otomatis. Ketuk kartu ini untuk melihat antreannya.</string>
     <string name="guide_bell_title">Notifikasi</string>
@@ -392,7 +392,7 @@
     <string name="profile_perangkat_terdaftar">Perangkat terdaftar</string>
     <string name="profile_poli_umum">Poli Umum</string>
     <string name="profile_samsung_a35">Samsung A35</string>
-    <string name="profile_simpres_v1_0_kelompok">SIMPRES v1.0 · Kelompok 4 PNUP</string>
+    <string name="profile_simpres_v1_0_kelompok">SIMPRES · Kelompok 4 PNUP</string>
     <string name="profile_tentang_aplikasi">Tentang aplikasi</string>
     <string name="profile_unit_kerja">Unit kerja</string>
     <string name="reset_sent_cek_email_kamu">Cek email kamu</string>
@@ -422,7 +422,7 @@
     <string name="schedule_rabu_28_okt">Rabu, 28 Okt</string>
     <string name="schedule_sab">Sab</string>
     <string name="schedule_toleransi_terlambat">Toleransi terlambat</string>
-    <string name="splash_uptd_puskesmas_simbang_kabupaten">UPTD Puskesmas Simbang\nKabupaten Maros · v1.0</string>
+    <string name="splash_uptd_puskesmas_simbang_kabupaten">UPTD Puskesmas Simbang\nKabupaten Maros</string>
     <string name="sync_3">3</string>
     <string name="sync_check_in_sel_27">Check-in · Sel 27 Okt, 07.01</string>
     <string name="sync_check_out_rab_28">Check-out · Rab 28 Okt, 15.04</string>

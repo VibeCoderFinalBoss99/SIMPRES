@@ -41,69 +41,79 @@
             android:paddingEnd="20dp"
             android:paddingTop="14dp"
             android:paddingBottom="24dp">
-            <HorizontalScrollView
+            <!-- Empat tab sama lebar dan selalu terlihat (tanpa geser ke samping). -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:scrollbars="none"
-                android:overScrollMode="never">
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-                    <TextView
-                        style="@style/T.Label"
-                        android:id="@+id/tabAll"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="@string/common_semua"
-                        android:background="@drawable/bg_pill"
-                        android:textColor="@color/tab_text"
-                        android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:layout_marginStart="0dp"
-                        android:layout_marginEnd="6dp" />
-                    <TextView
-                        style="@style/T.Label"
-                        android:id="@+id/tabPending"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="@string/common_menunggu"
-                        android:background="@drawable/bg_pill"
-                        android:textColor="@color/tab_text"
-                        android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:layout_marginStart="0dp"
-                        android:layout_marginEnd="6dp" />
-                    <TextView
-                        style="@style/T.Label"
-                        android:id="@+id/tabAccepted"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="@string/common_diterima"
-                        android:background="@drawable/bg_pill"
-                        android:textColor="@color/tab_text"
-                        android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:layout_marginStart="0dp"
-                        android:layout_marginEnd="6dp" />
-                    <TextView
-                        style="@style/T.Label"
-                        android:id="@+id/tabRejected"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:text="@string/common_ditolak"
-                        android:background="@drawable/bg_pill"
-                        android:textColor="@color/tab_text"
-                        android:gravity="center"
-                        android:paddingStart="14dp"
-                        android:paddingEnd="14dp"
-                        android:layout_marginStart="0dp"
-                        android:layout_marginEnd="6dp" />
-                </LinearLayout>
-            </HorizontalScrollView>
+                android:orientation="horizontal">
+                <TextView
+                    style="@style/T.Label"
+                    android:id="@+id/tabAll"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:text="@string/common_semua"
+                    android:background="@drawable/bg_pill"
+                    android:textColor="@color/tab_text"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="13sp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:layout_marginEnd="6dp" />
+                <TextView
+                    style="@style/T.Label"
+                    android:id="@+id/tabPending"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:text="@string/common_menunggu"
+                    android:background="@drawable/bg_pill"
+                    android:textColor="@color/tab_text"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="13sp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:layout_marginEnd="6dp" />
+                <TextView
+                    style="@style/T.Label"
+                    android:id="@+id/tabAccepted"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:text="@string/common_diterima"
+                    android:background="@drawable/bg_pill"
+                    android:textColor="@color/tab_text"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="13sp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:layout_marginEnd="6dp" />
+                <TextView
+                    style="@style/T.Label"
+                    android:id="@+id/tabRejected"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:text="@string/common_ditolak"
+                    android:background="@drawable/bg_pill"
+                    android:textColor="@color/tab_text"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:autoSizeTextType="uniform"
+                    android:autoSizeMinTextSize="9sp"
+                    android:autoSizeMaxTextSize="13sp"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp" />
+            </LinearLayout>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -345,7 +355,8 @@
             style="@style/Button.Primary"
             android:id="@+id/btnNew"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:text="@string/common_ajukan_izin"
             android:drawableStart="@drawable/ic_add" />
     </LinearLayout>

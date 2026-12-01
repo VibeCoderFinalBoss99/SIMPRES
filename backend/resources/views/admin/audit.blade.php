@@ -20,18 +20,18 @@
 
     <div class="card flush">
         <div class="table-wrap">
-            <table>
+            <table class="stack">
                 <thead>
                 <tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Target</th><th>Alasan / catatan</th></tr>
                 </thead>
                 <tbody>
                 @forelse ($entries as $e)
                     <tr>
-                        <td>{{ $e['at']->translatedFormat('d M · H.i') }}</td>
-                        <td>{{ $e['actor'] }}</td>
-                        <td><span class="badge {{ $e['tone'] }}">{{ $e['label'] }}</span></td>
-                        <td>{{ $e['target'] }}</td>
-                        <td class="muted">{{ $e['note'] }}</td>
+                        <td data-label="Waktu">{{ $e['at']->translatedFormat('d M · H.i') }}</td>
+                        <td data-label="Aktor">{{ $e['actor'] }}</td>
+                        <td data-label="Aksi"><span class="badge {{ $e['tone'] }}">{{ $e['label'] }}</span></td>
+                        <td data-label="Target">{{ $e['target'] }}</td>
+                        <td class="muted" data-label="Alasan / catatan">{{ $e['note'] }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="empty">Belum ada catatan di rentang tanggal ini.</td></tr>

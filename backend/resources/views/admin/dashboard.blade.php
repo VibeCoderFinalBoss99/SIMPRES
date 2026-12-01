@@ -95,7 +95,7 @@
     <div class="card flush">
         <div class="card-head"><h2>Aktivitas terbaru</h2></div>
         <div class="table-wrap">
-            <table>
+            <table class="stack">
                 <thead>
                 <tr>
                     <th>Pegawai</th>
@@ -108,16 +108,16 @@
                 <tbody>
                 @forelse ($attendances as $attendance)
                     <tr>
-                        <td>
+                        <td data-label="Pegawai">
                             <div class="person">
                                 <span class="avatar">{{ $initials($attendance->user->name) }}</span>
                                 <span><strong>{{ $attendance->user->name }}</strong><small>{{ $attendance->user->position }}</small></span>
                             </div>
                         </td>
-                        <td>{{ $attendance->check_in_at?->format('H:i') ?? '-' }}</td>
-                        <td>{{ $attendance->check_out_at?->format('H:i') ?? '-' }}</td>
-                        <td>{{ $attendance->check_in_distance_m !== null ? 'Puskesmas · '.round($attendance->check_in_distance_m).' m' : '-' }}</td>
-                        <td>
+                        <td data-label="Masuk">{{ $attendance->check_in_at?->format('H:i') ?? '-' }}</td>
+                        <td data-label="Pulang">{{ $attendance->check_out_at?->format('H:i') ?? '-' }}</td>
+                        <td data-label="Lokasi">{{ $attendance->check_in_distance_m !== null ? 'Puskesmas · '.round($attendance->check_in_distance_m).' m' : '-' }}</td>
+                        <td data-label="Status">
                             <span class="badge {{ $attendance->status }}">{{ $attendance->status === 'alpa' ? 'Tidak masuk kerja' : ucfirst($attendance->status) }}</span>
                             @if ($attendance->late_minutes > 0)
                                 <span class="muted">{{ $attendance->late_minutes }} menit</span>
