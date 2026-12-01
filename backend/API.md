@@ -38,7 +38,7 @@ Contoh 422 validasi:
 Daftar yang memakai halaman (`/leaves`, `/corrections`, `/field-duties`, `/notifications`) berisi 20 data per halaman
 dan tambahan `links` serta `meta` (`current_page`, `last_page`, `total`). Halaman berikutnya: `?page=2`.
 
-## Daftar endpoint (33)
+## Daftar endpoint (37)
 
 | No | Metode | Alamat | Keterangan |
 |---|---|---|---|
@@ -75,6 +75,10 @@ dan tambahan `links` serta `meta` (`current_page`, `last_page`, `total`). Halama
 | 31 | PATCH | `/admin/corrections/{id}` | (Admin) terima/tolak koreksi |
 | 32 | PATCH | `/admin/field-duties/{id}` | (Admin) terima/tolak tugas lapangan |
 | 33 | POST | `/forgot-password` | Kirim tautan atur ulang kata sandi ke email (tanpa token) |
+| 34 | POST | `/forgot-password/options` | Tujuan kode lupa sandi: email dan WhatsApp tersamar (tanpa token) |
+| 35 | POST | `/forgot-password/send` | Kirim kode 6 angka lewat `email` atau `whatsapp` (tanpa token) |
+| 36 | POST | `/forgot-password/reset` | Kode + kata sandi baru, diganti langsung di aplikasi (tanpa token) |
+| 37 | POST | `/photo-consent` | Setuju atau tarik persetujuan foto wajah saat absen |
 
 ---
 
@@ -131,6 +135,40 @@ Gagal 422: `NIP atau email tidak terdaftar atau akun nonaktif.`, `Tautan baru sa
 
 Email berisi tombol **Buat Kata Sandi Baru** ke halaman web `/reset-password/{token}` (berlaku 30 menit).
 Setelah sandi diganti, semua token login pegawai itu dihapus.
+
+### 1.1c Lupa sandi dengan kode (OTP) lewat WhatsApp atau email
+
+Tanpa token. Kode 6 angka berlaku 10 menit, maksimal 5 kali salah, kode baru bisa diminta sekali per menit.
+WhatsApp dikirim lewat Fonnte (`FONNTE_TOKEN` di `.env`); tanpa token atau tanpa No. HP pegawai, pilihan WhatsApp tidak tersedia.
+
+**`POST /forgot-password/options`** `{"login": "198501012010012001"}` → 200:
+```json
+{"email": "si**@simpres.test", "whatsapp": "0812****7890", "whatsapp_note": null}
+```
+`whatsapp` bernilai `null` jika tidak tersedia, dengan alasannya di `whatsapp_note`.
+
+**`POST /forgot-password/send`** `{"login": "...", "channel": "whatsapp"}` (`email` atau `whatsapp`) → 200:
+```json
+{"message": "Kode sudah dikirim ke 0812****7890.", "sent_to": "0812****7890", "expires_in": 600, "resend_in": 60}
+```
+Jika kode baru saja dikirim (kurang dari 1 menit), respons 429 berisi `channel`, `sent_to`, dan `resend_in` (sisa detik),
+supaya aplikasi bisa langsung membuka layar isi kode. Gagal kirim 422: `Kode gagal dikirim lewat WhatsApp. Coba lagi atau pilih email.`
+
+**`POST /forgot-password/reset`** → 200 `{"message": "Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru."}`
+```json
+{"login": "...", "code": "123456", "password": "baru12345", "password_confirmation": "baru12345"}
+```
+Gagal 422 (`code`): `Kode salah. Sisa 4 kali percobaan.`, `Kode salah 5 kali. Minta kode baru.`, `Kode sudah tidak berlaku. Minta kode baru.`
+Setelah berhasil, kode tidak bisa dipakai lagi dan semua token login pegawai itu dihapus.
+
+### 1.1d `POST /photo-consent`
+
+Dengan token. Persetujuan foto wajah (selfie) saat absen, sesuai UU No. 27/2022 tentang Pelindungan Data Pribadi.
+```json
+{"agree": true}
+```
+Respons 200: `{"message": "...", "user": { ..., "photo_consent": true }}`. `agree: false` menarik persetujuan;
+absen berikutnya tidak menyimpan foto walaupun dikirim. Penjelasan keamanan: `docs/KEAMANAN_FOTO_ABSEN.md`.
 
 ### 1.2 `POST /logout`
 
@@ -194,6 +232,7 @@ Request:
 | client_uuid | opsional, UUID buatan HP. Jika dikirim ulang, server mengembalikan data yang sama (200) tanpa membuat data baru |
 | source | opsional, `online` (bawaan) atau `offline` jika dikirim dari antrean HP |
 | device_info | opsional, maksimal 255 karakter |
+| photo | opsional, selfie bukti kehadiran: gambar JPEG/PNG/WebP maksimal 4 MB. Kirim sebagai `multipart/form-data` (boolean ditulis `1`/`0`). Disimpan hanya jika pegawai sudah menyetujui (`photo_consent`) |
 
 Respons 201:
 ```json
@@ -216,11 +255,15 @@ Respons 201:
     "check_out_distance_m": null,
     "source": "online",
     "client_uuid": "0b7d3c1e-2f4a-4b5c-8d6e-7f8091a2b3c4",
+    "has_check_in_photo": true,
+    "has_check_out_photo": false,
     "work_minutes": null,
     "early_leave_minutes": 0
   }
 }
 ```
+`has_check_in_photo` / `has_check_out_photo` hanya menandai ada atau tidaknya selfie. File dan lokasi fotonya tidak pernah
+dikirim ke aplikasi pegawai; admin melihatnya di Admin Web (Rekap Jam Kerja → Lihat per hari). Foto dihapus otomatis setelah 90 hari.
 `work_minutes` = lama kerja (menit) setelah check-out. `early_leave_minutes` = menit pulang lebih cepat dari jam pulang shift.
 Semua jam memakai WITA (`APP_TIMEZONE=Asia/Makassar`).
 
@@ -236,7 +279,7 @@ Pesan lain: `Akurasi GPS terlalu rendah (500 m, maksimal 100 m). ...`, `Terdetek
 
 ### 2.3 `POST /attendance/check-out`
 
-Body sama dengan check-in (`client_uuid` tidak dipakai). Aturan lokasi sama dengan check-in.
+Body sama dengan check-in (`client_uuid` tidak dipakai), termasuk `photo` opsional untuk selfie saat pulang. Aturan lokasi sama dengan check-in.
 
 Respons 200: `{"message": "Check-out berhasil.", "data": { ...check_out_at dan koordinat pulang terisi... }}`
 

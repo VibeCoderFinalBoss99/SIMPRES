@@ -218,10 +218,34 @@ function takeSelfie() {
     return new Promise(resolve => {
         const input = el('<input type="file" accept="image/*" capture="user" hidden>');
         document.body.appendChild(input);
-        const done = blob => { input.remove(); if (!blob) toast(S('selfie_skipped')); resolve(blob); };
-        input.addEventListener('change', async () => done(input.files[0] ? await compressSelfie(input.files[0]) : null));
+        let finished = false;
+        let picked = false;
+        const done = blob => {
+            if (finished) return;
+            finished = true;
+            input.remove();
+            window.removeEventListener('focus', onReturn);
+            document.removeEventListener('visibilitychange', onReturn);
+            if (!blob) toast(S('selfie_skipped'));
+            resolve(blob);
+        };
+        input.addEventListener('change', async () => {
+            picked = true;
+            done(input.files[0] ? await compressSelfie(input.files[0]) : null);
+        });
         input.addEventListener('cancel', () => done(null));
-        const open = () => input.click();
+        // Safari lama tidak punya event "cancel": jika pengguna kembali dari kamera tanpa foto, absen tetap lanjut.
+        const onReturn = () => {
+            if (document.visibilityState === 'hidden') return;
+            setTimeout(() => { if (!picked) done(null); }, 3000);
+        };
+        const open = () => {
+            input.click();
+            setTimeout(() => {
+                window.addEventListener('focus', onReturn);
+                document.addEventListener('visibilitychange', onReturn);
+            }, 500);
+        };
         if (user.photo_consent) {
             dialog({
                 title: S('selfie_consent_title'), message: S('web_selfie_body'), cancelable: false,

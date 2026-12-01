@@ -13,6 +13,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 class AttendanceController extends Controller
 {
@@ -71,6 +72,7 @@ class AttendanceController extends Controller
             return $this->rejected($result);
         }
 
+        $photo = $this->photo($request);
         try {
             $attendance = Attendance::create([
                 'user_id' => $user->id,
@@ -86,9 +88,13 @@ class AttendanceController extends Controller
                 'source' => $request->input('source', 'online'),
                 'client_uuid' => $request->client_uuid,
                 'device_info' => $request->device_info,
-                'check_in_photo_path' => $this->photo($request),
+                'check_in_photo_path' => $photo,
             ]);
         } catch (UniqueConstraintViolationException) {
+            // Foto dari check-in kedua tidak punya data absen, jadi langsung dihapus.
+            if ($photo) {
+                Storage::delete($photo);
+            }
             // Dua request check-in datang bersamaan: yang kedua ditolak oleh unique (user_id, date).
             return response()->json(['message' => 'Anda sudah check-in hari ini.'], 422);
         }

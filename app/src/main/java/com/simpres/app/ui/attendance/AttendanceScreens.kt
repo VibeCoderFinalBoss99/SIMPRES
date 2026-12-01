@@ -162,10 +162,16 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
     private var selfie: ByteArray? = null
     private var selfieDone = false
     private val selfieCamera = registerForActivityResult(Selfie.FrontCamera()) { ok ->
-        selfie = if (ok) runCatching { Selfie.compress(requireContext()) }.getOrNull() else null.also { Selfie.file(requireContext()).delete() }
-        if (selfie == null) toast(R.string.selfie_skipped)
-        selfieDone = true
-        start()
+        val ctx = requireContext().applicationContext
+        launch {
+            // Dikecilkan di thread latar supaya layar tidak macet di HP lama.
+            selfie = withContext(Dispatchers.IO) {
+                if (ok) runCatching { Selfie.compress(ctx) }.getOrNull() else null.also { Selfie.file(ctx).delete() }
+            }
+            if (selfie == null) toast(R.string.selfie_skipped)
+            selfieDone = true
+            start()
+        }
     }
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) openSelfie() else { toast(R.string.selfie_skipped); selfieDone = true; start() }

@@ -23,7 +23,7 @@ OUT = ROOT / 'backend' / 'public' / 'panduan'
 FONTS = ROOT / 'backend' / 'public' / 'fonts'
 LOGO = ROOT / 'docs' / 'logo.png'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-VERSION = '0.4.1'
+VERSION = '0.5.0'
 DATE = 'Desember 2026'
 MARKS = json.loads((SHOTS / 'marks.json').read_text(encoding='utf-8')) if (SHOTS / 'marks.json').exists() else {}
 
@@ -259,14 +259,17 @@ def employee_book():
 
     b.chapter('Absen Masuk (Check-in)', 'Dilakukan saat tiba di tempat kerja',
         f'<div class="phones2">{phone("app_05_home.png", "Geser tombol biru", [("#swipeCheckOut", 2)])}'
-        f'{phone("app_06_checkin_success.png", "Check-in berhasil", [("#cardWorkInfo", 4)])}</div>'
+        f'{phone("app_06_checkin_success.png", "Check-in berhasil", [("#cardWorkInfo", 5)])}</div>'
         + steps(
             'Pastikan GPS menyala dan Anda sudah berada di Puskesmas.',
             'Di Beranda, tekan kotak kuning bergambar panah pada tombol <b>Geser untuk Check-in</b>, lalu geser sampai ujung kanan.',
+            'Pertama kali, muncul <b>Foto wajah saat absen</b>. Tekan <b>Setuju</b>, lalu foto wajah Anda dengan kamera depan '
+            '(atau <b>Tidak, tanpa foto</b>).',
             'Tunggu beberapa detik. Aplikasi mencari lokasi Anda lalu mengirim absen.',
             'Muncul <b>Check-in berhasil!</b> dan kotak <b>jam kerja hari ini</b> (contoh: 07.30–14.00, 6 jam 30 menit). '
             'Notifikasi yang sama juga muncul di HP.')
-        + box('tip', 'Bisa juga dari tombol bulat', 'Tombol bulat biru di tengah menu bawah juga membuka halaman absen.'))
+        + box('info', 'Foto wajah aman', 'Hanya bukti kehadiran, hanya dilihat admin, dihapus otomatis setelah 90 hari. '
+              'Bisa diubah di Profil → <b>Pengaturan &amp; tampilan</b>.'))
 
     b.chapter('Absen Pulang (Check-out)', 'Dilakukan sebelum meninggalkan tempat kerja', side('app_07_checkout_success.png', 'Check-out berhasil',
         [('#cardWorkInfo', 3), ('#btnPrimary', 4)],
@@ -345,6 +348,8 @@ def employee_book():
             ('Peringatan fake GPS', 'Hapus atau matikan aplikasi pemalsu lokasi. Absen dari lokasi palsu selalu ditolak server.'),
             ('Lupa check-out', 'Ajukan Koreksi Absensi dengan jam pulang yang benar. Tanpa check-out, jam kerja hari itu tidak dihitung.'),
             ('Check-in belum dibuka', 'Check-in baru bisa dilakukan paling cepat 60 menit sebelum jam masuk shift.'),
+            ('Lupa kata sandi', 'Di halaman masuk tekan Lupa kata sandi?, isi NIP atau email, pilih Kode lewat WhatsApp atau Kode lewat Email, lalu ketik kode 6 angka dan kata sandi baru.'),
+            ('Tidak mau difoto saat absen', 'Buka Profil → Pengaturan &amp; tampilan → Foto wajah saat absen, lalu matikan. Absen tetap bisa tanpa foto.'),
             ('Ganti HP', 'Tekan Keluar di HP lama, pasang SIMPRES di HP baru, lalu masuk dengan akun yang sama.'),
             ('Aplikasi meminta pembaruan', 'Tekan Unduh &amp; pasang, tunggu unduhan selesai, lalu tekan Pasang. Data Anda tidak hilang.'),
         ]) + '</table>'
@@ -437,6 +442,8 @@ def admin_book():
     b.chapter('Detail Jam Kerja per Pegawai', 'Jam kerja setiap tanggal (hanya dilihat)', full('admin_13b_recap_detail.png',
         steps('Di Rekap Jam Kerja, klik nama pegawai atau tombol <b>Lihat per hari</b>.',
               'Tabel menampilkan setiap tanggal: jadwal, jam masuk, jam pulang, <b>jam kerja</b>, dan keterangan.',
+              'Tekan tombol <b>Foto</b> di jam masuk atau jam pulang untuk melihat foto wajah pegawai saat absen. '
+              'Foto dihapus otomatis setelah 90 hari, dan setiap kali dibuka tercatat di log server.',
               'Tekan <b>Unduh PDF</b> untuk mencetak atau mengirim detail ini.'),
         box('warn', 'Tidak bisa diubah', 'Halaman ini hanya untuk dilihat. Jam kerja berasal dari absensi pegawai. Jika ada yang salah, '
             'pegawai mengajukan <b>Koreksi Absensi</b>, lalu admin menerimanya di Review &amp; Persetujuan.'),

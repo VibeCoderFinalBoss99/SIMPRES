@@ -302,6 +302,12 @@ php artisan up
 ```
 Jika struktur tabel SIMPRES berubah (`simpres.sql`), jalankan perintah `ALTER TABLE` yang sama lewat phpMyAdmin
 sebelum `php artisan up`. Jangan import ulang `simpres.sql` di produksi karena data akan tertimpa.
+File pembaruan per versi ada di `docs/database/update_v*.sql`, misalnya `update_v0.5.0.sql` untuk foto wajah saat absen.
+Jalankan sekali saja, berurutan dari versi yang belum pernah dijalankan.
+
+Variabel `.env` tambahan:
+- `FONNTE_TOKEN` (v0.4.2): token device Fonnte untuk kode lupa sandi lewat WhatsApp. Kosong = hanya email.
+- Folder `storage/app/private/absen-foto` (v0.5.0) dibuat otomatis dan **tidak boleh** dipindah ke `public/`.
 
 ---
 

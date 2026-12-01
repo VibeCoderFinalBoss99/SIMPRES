@@ -91,6 +91,26 @@ class AttendancePhotoTest extends TestCase
         $this->postJson('/api/photo-consent', ['agree' => true]);
         $this->postJson('/api/photo-consent', ['agree' => false])->assertOk()->assertJsonPath('user.photo_consent', false);
         $this->assertNull($this->siti->fresh()->photo_consent_at);
+
+        $this->checkIn(['photo' => UploadedFile::fake()->image('wajah.jpg', 300, 400)])
+            ->assertCreated()->assertJsonPath('data.has_check_in_photo', false);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_selfie_saat_check_out_ikut_tersimpan(): void
+    {
+        $this->postJson('/api/photo-consent', ['agree' => true]);
+        $this->checkIn()->assertCreated();
+        $this->travelTo(now()->setTime(14, 5));
+
+        $this->post('/api/attendance/check-out', [
+            'latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => 0,
+            'photo' => UploadedFile::fake()->image('pulang.jpg', 480, 640),
+        ], ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('data.has_check_in_photo', false)
+            ->assertJsonPath('data.has_check_out_photo', true);
+
+        Storage::disk('local')->assertExists(Attendance::first()->check_out_photo_path);
     }
 
     public function test_foto_lebih_dari_90_hari_dihapus_otomatis(): void

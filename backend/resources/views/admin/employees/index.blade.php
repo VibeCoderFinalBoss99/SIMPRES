@@ -57,6 +57,12 @@
                             <span class="badge {{ $user->is_active ? 'aktif' : 'nonaktif' }}" style="margin-left:4px">
                                 {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}
                             </span>
+                            @if ($user->role === 'pegawai')
+                                {{-- Persetujuan selfie saat absen, diatur pegawai sendiri dari aplikasi. --}}
+                                <small class="muted" style="display:block;margin-top:4px">
+                                    Foto wajah: {{ $user->photo_consent_at ? 'setuju sejak '.$user->photo_consent_at->translatedFormat('d M Y') : 'belum setuju' }}
+                                </small>
+                            @endif
                         </td>
                         <td data-label="Aksi">
                             <div class="actions">
