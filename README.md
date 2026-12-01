@@ -21,7 +21,8 @@ Keputusan sah atau tidaknya absensi dibuat di server, bukan di HP.
 |---|---|---|---|---|
 | [v0.1.0](#v010--prototipe-tampilan-android) | Minggu 12 | 11 November 2026 | Selesai | Prototipe tampilan Android (29 halaman) |
 | [v0.2.0](#v020--backend-admin-web-dan-integrasi-aplikasi) | Minggu 13 | 18 November 2026 | Selesai | Basis data, REST API, CRUD, validasi absensi, Admin Web, aplikasi tersambung ke server |
-| [v0.3.0](#v030--pengujian-fitur-dan-perbaikan-bug) | Minggu 14 | 25 November 2026 | **Sedang berjalan** | Pengujian fitur dan perbaikan bug |
+| [v0.3.0](#v030--pengujian-fitur-dan-perbaikan-bug) | Minggu 14 | 25 November 2026 | Selesai | Pengujian fitur dan perbaikan bug |
+| [v0.4.0](#v040--revisi-klien-jam-kerja-dan-buku-panduan) | Minggu 15 | 1 Desember 2026 | **Terbaru** | Revisi klien: rekap jam kerja Shift/Non-shift, shift Tengah Malam, buku panduan |
 | [v1.0.0](#v100--rilis-rencana) | Minggu 15 | 2 Desember 2026 | Rencana | Rilis di hosting, APK rilis, video, laporan PjBL |
 
 Riwayat perubahan lengkap per versi ada di [docs/CHANGELOG.md](docs/CHANGELOG.md).
@@ -457,6 +458,50 @@ perbaikan, dan screenshot sebelum/sesudah) ada di [docs/BUG_DAN_PERBAIKAN.md](do
 - [x] Hosting permanen dengan domain dan HTTPS (selesai: https://simpres.tkj3a.my.id, alamat lama https://kelompok4.tkj3a.my.id tetap aktif).
 - [ ] Jam absensi offline masih memakai jam saat data terkirim, belum jam saat disimpan di HP.
 - [ ] Pengujian bersama pegawai Puskesmas dan evaluasi mitra.
+
+## v0.4.0 – Revisi klien, jam kerja, dan buku panduan
+
+1 Desember 2026. Versi ini berisi **koreksi dari UPTD Puskesmas Simbang** setelah mencoba v0.3.4, ditambah fitur dari tim
+pengembang. Yang paling diutamakan adalah **jam kerja pegawai**. Penjelasan lengkap setiap koreksi beserta gambarnya ada di
+**[docs/REVISI_v0.4.0.md](docs/REVISI_v0.4.0.md)**.
+
+**Unduh:** [APK v0.4.0](https://github.com/VibeCoderFinalBoss99/SIMPRES/releases/tag/v0.4.0) ·
+[Buku Panduan Pegawai (PDF)](https://simpres.tkj3a.my.id/panduan/panduan-pegawai-simpres.pdf) ·
+[Buku Panduan Admin (PDF)](https://simpres.tkj3a.my.id/panduan/panduan-admin-simpres.pdf)
+
+### Koreksi dari klien
+
+| Koreksi klien | Yang dibuat |
+|---|---|
+| Notifikasi lama kerja saat check-in dan check-out | Check-in: notifikasi jam kerja hari ini sesuai jadwal. Check-out: notifikasi lama bekerja hari ini |
+| Rekapan jam kerja sebulan | Rekap Jam Kerja: jam kerja wajib, total jam kerja, selisih, dan terlambat untuk setiap pegawai |
+| Laporan diutamakan jam, ada detail per hari yang tidak bisa diubah | Semua angka laporan dalam jam; tombol "Lihat per hari" membuka detail jam kerja per tanggal (hanya dilihat, unduh PDF) |
+| Rekap/riwayat di aplikasi juga mencatat jam kerja | Kotak Total jam kerja bulan ini di Beranda dan Riwayat; jam kerja di setiap kartu hari |
+| Jabatan wajib, Unit tidak perlu | Jabatan wajib diisi; Unit dihapus dari formulir, tampilan, dan database |
+| Jenis kerja hanya Non-shift dan Shift | Petugas lapangan dihapus; Non-shift otomatis shift Pagi, Shift diatur per bulan |
+| Semua pegawai bisa tugas lapangan | Tugas Lapangan untuk Shift dan Non-shift; tombol biru "Saya Sedang Tugas Lapangan" di halaman di luar area |
+| Laporan dipisah Shift dan Non-shift | Dua tab laporan, masing-masing bisa diunduh CSV, Excel, dan PDF |
+| Ganti kata Alpa | Menjadi "Tidak masuk kerja" di aplikasi, Admin Web, dan laporan |
+
+### Fitur tambahan
+
+| Fitur | Keterangan |
+|---|---|
+| Shift Tengah Malam | Shift baru 00.00–07.30; check-out shift malam keesokan pagi tercatat di tanggal masuk |
+| Notifikasi versi baru | Muncul sekali untuk setiap versi baru, ditambah tombol Cek Pembaruan Aplikasi di Profil |
+| Buku panduan PDF | Panduan pegawai (unduh dari Profil) dan admin (menu Panduan Admin), dengan penanda merah pada bagian yang ditekan |
+| Isi jadwal sekaligus | Formulir 4 langkah dengan ringkasan dan contoh kalender |
+| Petunjuk di layar | Langkah sambutan, tombol Kembali, huruf lebih besar, petunjuk di Riwayat, Di Luar Area, dan Tugas Lapangan |
+
+### Screenshot v0.4.0
+
+| Beranda | Check-out | Di luar area | Profil |
+|---|---|---|---|
+| <img src="docs/screenshots/v0.4/app_beranda_jam_kerja.jpg" width="180" alt="Beranda dengan total jam kerja"> | <img src="docs/screenshots/v0.4/app_checkout_jam_kerja.jpg" width="180" alt="Check-out dengan lama bekerja"> | <img src="docs/screenshots/v0.4/app_tombol_tugas_lapangan.jpg" width="180" alt="Tombol tugas lapangan"> | <img src="docs/screenshots/v0.4/app_profil_bantuan.jpg" width="180" alt="Kartu Bantuan di Profil"> |
+
+| Rekap Jam Kerja | Detail jam kerja per pegawai | Isi jadwal sekaligus |
+|---|---|---|
+| <img src="docs/screenshots/v0.4/web_rekap_nonshift.jpg" width="300" alt="Rekap Jam Kerja"> | <img src="docs/screenshots/v0.4/web_detail_jam_kerja.jpg" width="300" alt="Detail jam kerja"> | <img src="docs/screenshots/v0.4/web_isi_jadwal_sekaligus.jpg" width="300" alt="Isi jadwal sekaligus"> |
 
 ## v1.0.0 – Rilis (rencana)
 
