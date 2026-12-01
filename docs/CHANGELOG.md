@@ -145,3 +145,14 @@ Minggu pengujian fitur dan perbaikan bug.
 - Roster di HP: navigasi minggu satu baris, kolom nama tetap terlihat saat tabel digeser, keterangan warna tidak terpotong.
 - Jam per shift di Rekap ditulis ringkas (misalnya "53j 44m").
 - Buku panduan pegawai dan admin diperbarui dengan gambar terbaru.
+
+## [0.4.2] – 1 Desember 2026
+
+### Ditambah
+- **Lupa kata sandi dengan kode 6 angka.** Pegawai mengisi NIP atau email, memilih **Kode lewat WhatsApp** atau **Kode lewat Email** (nomor dan email ditampilkan tersamar), lalu mengetik kode dan kata sandi baru langsung di aplikasi tanpa membuka halaman web. Tautan email lama tetap tersedia sebagai pilihan.
+- Kode berlaku 10 menit, maksimal 5 kali salah, kode baru bisa diminta sekali per menit. Setelah kata sandi diganti, semua HP yang masih login diminta masuk ulang.
+- Pengiriman WhatsApp memakai Fonnte. Jika WhatsApp tidak tersedia atau gagal, pegawai diarahkan memilih email.
+- Form masukan untuk pengembang dibuat di Tally (di luar aplikasi), jawaban dikirim ke email pengembang.
+
+### Diperbaiki
+- Versi web: hitung mundur "Kirim ulang" tampil sebagai "%1$02d".

@@ -204,7 +204,7 @@ class LoginFragment : BaseFragment(R.layout.fragment_login) {
     }
 }
 
-/** Asks the server to email a reset link to the account found by NIP or email. */
+/** Lupa sandi langkah 1: cari akun lewat NIP atau email, lalu tampilkan pilihan tujuan kode. */
 class ForgotPasswordFragment : BaseFragment(R.layout.fragment_forgot_password) {
     override fun onReady(view: View) {
         val input = view.findViewById<EditText>(R.id.etUsername)
@@ -219,19 +219,156 @@ class ForgotPasswordFragment : BaseFragment(R.layout.fragment_forgot_password) {
             button.isEnabled = false
             button.setText(R.string.login_loading)
             launch {
-                when (val r = call { forgotPassword(mapOf("login" to login)) }) {
+                when (val r = call { otpOptions(mapOf("login" to login)) }) {
+                    is ApiResult.Ok -> go(R.id.forgotMethodFragment, bundleOf(
+                        "login" to login, "email" to r.value.email,
+                        "whatsapp" to r.value.whatsapp, "whatsappNote" to r.value.whatsappNote,
+                    ))
+                    is ApiResult.Failed -> alert(r.message)
+                    ApiResult.Offline -> alert(getString(R.string.msg_server_unreachable))
+                }
+                button.isEnabled = true
+                button.setText(R.string.forgot_next)
+            }
+        }
+        view.onClick(R.id.tvBackToLogin) { backTo(R.id.loginFragment) }
+    }
+}
+
+/** Lupa sandi langkah 2: kode lewat WhatsApp, kode lewat email, atau tautan email seperti dulu. */
+class ForgotMethodFragment : BaseFragment(R.layout.fragment_forgot_method) {
+    private var busy = false
+
+    override fun onReady(view: View) {
+        val args = requireArguments()
+        val login = args.getString("login").orEmpty()
+        val whatsapp = args.getString("whatsapp")
+        view.findViewById<TextView>(R.id.tvEmail).text = args.getString("email")
+        view.findViewById<TextView>(R.id.tvWhatsapp).text = whatsapp ?: args.getString("whatsappNote")
+        // Tanpa nomor atau tanpa Fonnte, pilihan WhatsApp tetap terlihat (dengan alasannya) tapi tidak bisa ditekan.
+        view.findViewById<View>(R.id.cardWhatsapp).apply {
+            alpha = if (whatsapp == null) 0.5f else 1f
+            setOnClickListener { if (whatsapp != null) send(login, "whatsapp") }
+        }
+        view.onClick(R.id.cardEmail) { send(login, "email") }
+        view.onClick(R.id.tvEmailLink) { sendLink(login) }
+    }
+
+    private fun send(login: String, channel: String) {
+        if (busy) return
+        busy = true
+        toast(R.string.forgot_sending)
+        launch {
+            when (val r = call { otpSend(mapOf("login" to login, "channel" to channel)) }) {
+                is ApiResult.Ok -> go(R.id.forgotOtpFragment, bundleOf(
+                    "login" to login, "channel" to channel, "sentTo" to r.value.sentTo, "resendIn" to r.value.resendIn,
+                ))
+                // Kode yang sama baru saja dikirim dan masih berlaku: langsung ke layar isi kode.
+                is ApiResult.Failed -> if (r.code == 429 && r.body?.get("channel")?.asString == channel) {
+                    toast(r.message)
+                    go(R.id.forgotOtpFragment, bundleOf(
+                        "login" to login, "channel" to channel,
+                        "sentTo" to r.body.get("sent_to")?.asString, "resendIn" to (r.body.get("resend_in")?.asInt ?: 60),
+                    ))
+                } else alert(r.message)
+                ApiResult.Offline -> alert(getString(R.string.msg_server_unreachable))
+            }
+            busy = false
+        }
+    }
+
+    private fun sendLink(login: String) {
+        if (busy) return
+        busy = true
+        launch {
+            when (val r = call { forgotPassword(mapOf("login" to login)) }) {
+                is ApiResult.Ok -> go(R.id.resetSentFragment, bundleOf("email" to r.value.email, "login" to login))
+                is ApiResult.Failed -> alert(r.message)
+                ApiResult.Offline -> alert(getString(R.string.msg_server_unreachable))
+            }
+            busy = false
+        }
+    }
+}
+
+/** Lupa sandi langkah 3: ketik kode 6 angka dan kata sandi baru, lalu kembali ke halaman masuk. */
+class ForgotOtpFragment : BaseFragment(R.layout.fragment_forgot_otp) {
+    override fun onReady(view: View) {
+        val args = requireArguments()
+        val login = args.getString("login").orEmpty()
+        val channel = args.getString("channel").orEmpty()
+        view.findViewById<TextView>(R.id.tvSentTo).text = getString(R.string.otp_sent_to, args.getString("sentTo"))
+        val code = view.findViewById<EditText>(R.id.etCode)
+        val password = view.findViewById<EditText>(R.id.etPassword)
+        val password2 = view.findViewById<EditText>(R.id.etPassword2)
+
+        // Ikon mata menampilkan atau menyembunyikan kedua kolom kata sandi sekaligus.
+        val toggle = view.findViewById<ImageView>(R.id.btnTogglePassword)
+        view.onClick(R.id.btnTogglePassword) {
+            val hidden = password.transformationMethod is PasswordTransformationMethod
+            listOf(password, password2).forEach {
+                it.transformationMethod =
+                    if (hidden) HideReturnsTransformationMethod.getInstance() else PasswordTransformationMethod.getInstance()
+                it.setSelection(it.text.length)
+            }
+            toggle.setImageResource(if (hidden) R.drawable.ic_eye_off else R.drawable.ic_eye)
+        }
+
+        val resend = view.findViewById<TextView>(R.id.tvResend)
+        countdown(resend, args.getInt("resendIn", 60))
+        resend.setOnClickListener {
+            resend.isEnabled = false
+            launch {
+                when (val r = call { otpSend(mapOf("login" to login, "channel" to channel)) }) {
+                    is ApiResult.Ok -> { toast(r.value.message); countdown(resend, r.value.resendIn) }
+                    is ApiResult.Failed -> { alert(r.message); resend.isEnabled = true }
+                    ApiResult.Offline -> { alert(getString(R.string.msg_server_unreachable)); resend.isEnabled = true }
+                }
+            }
+        }
+
+        val button = view.findViewById<Button>(R.id.btnSave)
+        button.setOnClickListener {
+            val c = code.text.toString().trim()
+            val p = password.text.toString()
+            when {
+                c.length != 6 -> { toast(R.string.otp_fill_code); return@setOnClickListener }
+                p.length < 8 -> { toast(R.string.otp_fill_password); return@setOnClickListener }
+                p != password2.text.toString() -> { toast(R.string.otp_mismatch); return@setOnClickListener }
+            }
+            button.isEnabled = false
+            button.setText(R.string.login_loading)
+            launch {
+                val body = mapOf("login" to login, "code" to c, "password" to p, "password_confirmation" to p)
+                when (val r = call { otpReset(body) }) {
                     is ApiResult.Ok -> {
-                        replace(R.id.resetSentFragment, bundleOf("email" to r.value.email, "login" to login))
+                        android.app.AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.otp_done_title)
+                            .setMessage(R.string.otp_done_body)
+                            .setCancelable(false)
+                            .setPositiveButton(R.string.otp_done_ok) { _, _ -> backTo(R.id.loginFragment) }
+                            .show()
                         return@launch
                     }
                     is ApiResult.Failed -> alert(r.message)
                     ApiResult.Offline -> alert(getString(R.string.msg_server_unreachable))
                 }
                 button.isEnabled = true
-                button.setText(R.string.forgot_password_kirim_tautan_reset)
+                button.setText(R.string.otp_save)
             }
         }
-        view.onClick(R.id.tvBackToLogin) { backTo(R.id.loginFragment) }
+    }
+
+    private fun countdown(resend: TextView, seconds: Int) = launch {
+        resend.isEnabled = false
+        resend.alpha = 0.5f // redup selama belum bisa ditekan
+        for (s in seconds downTo 1) {
+            resend.text = getString(R.string.otp_resend_wait, s)
+            kotlinx.coroutines.delay(1000)
+        }
+        resend.setText(R.string.otp_resend)
+        resend.isEnabled = true
+        resend.alpha = 1f
     }
 }
 

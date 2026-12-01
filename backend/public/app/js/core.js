@@ -7,17 +7,18 @@
 
 const API_URL = new URL('../api/', location.href).href;
 /** Versi tampilan web (sama dengan versi aplikasi Android). */
-const WEB_VERSION = '0.4.1';
+const WEB_VERSION = '0.4.2';
 
 // ------------------------------------------------------------------ teks dan ikon dari res Android
 /** getString(R.string.x, a, b) dengan format %1$s / %d / %s seperti Android. */
 function S(name, ...args) {
     let text = STR[name] ?? name;
     let i = 0;
-    return text.replace(/%(?:(\d+)\$)?(?:\.(\d+))?([sdf])/g, (_, pos, digits, kind) => {
+    // Format Android: %1$s, %1$d, %1$02d (angka dua digit, misalnya 00:09), %1$.1f.
+    return text.replace(/%(?:(\d+)\$)?(0\d+)?(?:\.(\d+))?([sdf])/g, (_, pos, pad, digits, kind) => {
         const v = args[pos ? Number(pos) - 1 : i++];
         if (kind === 'f') return Number(v).toFixed(digits ? Number(digits) : 6);
-        if (kind === 'd') return String(Math.round(Number(v)));
+        if (kind === 'd') return String(Math.round(Number(v))).padStart(pad ? Number(pad) : 0, '0');
         return String(v ?? '');
     });
 }
@@ -72,6 +73,9 @@ async function call(method, path, body) {
 const api = {
     login: b => call('POST', 'login', b),
     forgotPassword: b => call('POST', 'forgot-password', b),
+    otpOptions: b => call('POST', 'forgot-password/options', b),
+    otpSend: b => call('POST', 'forgot-password/send', b),
+    otpReset: b => call('POST', 'forgot-password/reset', b),
     logout: () => call('POST', 'logout'),
     me: () => call('GET', 'me'),
     today: () => call('GET', 'attendance/today'),

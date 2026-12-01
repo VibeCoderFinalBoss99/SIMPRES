@@ -42,6 +42,7 @@
 .bg-bg_camera_guide{border:3px solid var(--gold);border-radius:50%}
 .bg-bg_card{background-color:var(--surface);border-radius:18px}
 .bg-bg_card_danger{background-color:var(--surface);border:1px solid var(--danger);border-radius:18px}
+.bg-bg_card_outline{background-color:var(--surface);border:1.5px solid var(--border);border-radius:18px}
 .bg-bg_card_primary{background-color:var(--surface);border:1px solid var(--primary);border-radius:18px}
 .bg-bg_chip_danger{background-color:var(--danger_tint);border-radius:7px}
 .bg-bg_chip_neutral{background-color:var(--bg);border-radius:7px}

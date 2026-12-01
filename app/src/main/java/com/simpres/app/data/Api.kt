@@ -61,6 +61,10 @@ data class LoginResponse(val message: String, val token: String, val user: User)
 data class UserResponse(val user: User)
 /** Reply of forgot-password: [email] is masked, for example si***@gmail.com. */
 data class ForgotResponse(val message: String, val email: String)
+/** Tujuan kode lupa sandi: email dan nomor WhatsApp yang disamarkan; [whatsapp] null jika tidak tersedia. */
+data class OtpOptions(val email: String, val whatsapp: String?, @SerializedName("whatsapp_note") val whatsappNote: String?)
+data class OtpSent(val message: String, @SerializedName("sent_to") val sentTo: String, @SerializedName("resend_in") val resendIn: Int)
+data class MessageResponse(val message: String)
 
 data class Attendance(
     val id: Long,
@@ -167,6 +171,9 @@ data class LocationBody(
 interface SimpresApi {
     @POST("login") suspend fun login(@Body body: Map<String, String>): LoginResponse
     @POST("forgot-password") suspend fun forgotPassword(@Body body: Map<String, String>): ForgotResponse
+    @POST("forgot-password/options") suspend fun otpOptions(@Body body: Map<String, String>): OtpOptions
+    @POST("forgot-password/send") suspend fun otpSend(@Body body: Map<String, String>): OtpSent
+    @POST("forgot-password/reset") suspend fun otpReset(@Body body: Map<String, String>): MessageResponse
     @POST("logout") suspend fun logout(): JsonObject
     @GET("me") suspend fun me(): UserResponse
 

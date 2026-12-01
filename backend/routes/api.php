@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\FieldDutyController;
 use App\Http\Controllers\Api\LeaveController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PasswordOtpController;
 use App\Http\Controllers\Api\ProfileChangeController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\WorkLocationController;
@@ -17,6 +18,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+// Lupa sandi dengan kode 6 angka lewat WhatsApp atau email; kode dan sandi baru diketik di aplikasi.
+Route::post('/forgot-password/options', [PasswordOtpController::class, 'options'])->middleware('throttle:10,1');
+Route::post('/forgot-password/send', [PasswordOtpController::class, 'send'])->middleware('throttle:5,1');
+Route::post('/forgot-password/reset', [PasswordOtpController::class, 'reset'])->middleware('throttle:10,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);

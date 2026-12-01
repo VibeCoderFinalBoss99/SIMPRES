@@ -26,6 +26,16 @@
         tools:layout="@layout/fragment_forgot_password" />
 
     <fragment
+        android:id="@+id/forgotMethodFragment"
+        android:name="com.simpres.app.ui.auth.ForgotMethodFragment"
+        tools:layout="@layout/fragment_forgot_method" />
+
+    <fragment
+        android:id="@+id/forgotOtpFragment"
+        android:name="com.simpres.app.ui.auth.ForgotOtpFragment"
+        tools:layout="@layout/fragment_forgot_otp" />
+
+    <fragment
         android:id="@+id/resetSentFragment"
         android:name="com.simpres.app.ui.auth.ResetSentFragment"
         tools:layout="@layout/fragment_reset_sent" />

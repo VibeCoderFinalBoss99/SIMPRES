@@ -167,7 +167,7 @@
     <string name="forgot_password_belum_punya_akun_hubungi">Belum punya akun? Hubungi bagian kepegawaian Puskesmas.</string>
     <string name="forgot_password_kembali_ke_halaman_masuk">Kembali ke halaman masuk</string>
     <string name="forgot_password_kirim_tautan_reset">Kirim Tautan Reset</string>
-    <string name="forgot_password_masukkan_nip_atau_email">Masukkan NIP atau email yang terdaftar. Kami akan mengirim tautan untuk membuat kata sandi baru.</string>
+    <string name="forgot_password_masukkan_nip_atau_email">Masukkan NIP atau email yang terdaftar. Kami akan mengirim kode untuk membuat kata sandi baru di aplikasi ini.</string>
     <string name="history_07_05_di_luar">07.05 · Di luar area</string>
     <string name="history_07_22_terlambat_22">07.22 · Terlambat 22 menit</string>
     <string name="history_08_02_puskesmas_simbang">08.02 · Puskesmas Simbang</string>
@@ -482,4 +482,30 @@
     <string name="update_hide">Sembunyikan</string>
     <string name="update_failed">Unduhan gagal. Periksa internet lalu coba lagi dari menu Profil, tombol Cek Pembaruan Aplikasi.</string>
     <string name="update_install_hint">Ketuk Pasang di layar berikutnya. Jika diminta, izinkan SIMPRES memasang aplikasi.</string>
+    <!-- Lupa kata sandi dengan kode (OTP) lewat WhatsApp atau email. -->
+    <string name="forgot_next">Lanjut</string>
+    <string name="forgot_method_title">Kirim kode ke mana?</string>
+    <string name="forgot_method_body">Pilih cara menerima kode 6 angka. Setelah kode diketik, Anda langsung membuat kata sandi baru di aplikasi ini.</string>
+    <string name="forgot_method_whatsapp">Kode lewat WhatsApp</string>
+    <string name="forgot_method_email">Kode lewat Email</string>
+    <string name="forgot_method_link">Kirim tautan ke email saja</string>
+    <string name="forgot_method_link_note">Tautan dibuka di browser untuk membuat kata sandi baru.</string>
+    <string name="forgot_sending">Mengirim kode…</string>
+    <string name="otp_title">Masukkan kode</string>
+    <string name="otp_sent_to">Kode 6 angka sudah dikirim ke %1$s. Kode berlaku 10 menit.</string>
+    <string name="otp_code">Kode 6 angka</string>
+    <string name="otp_new_password">Kata sandi baru</string>
+    <string name="otp_new_password_hint">Minimal 8 karakter</string>
+    <string name="otp_repeat_password">Ulangi kata sandi baru</string>
+    <string name="otp_repeat_hint">Ketik lagi kata sandi baru</string>
+    <string name="otp_save">Simpan Kata Sandi Baru</string>
+    <string name="otp_resend">Kirim ulang kode</string>
+    <string name="otp_resend_wait">Kirim ulang kode · 00:%1$02d</string>
+    <string name="otp_fill_code">Isi 6 angka kode dulu.</string>
+    <string name="otp_fill_password">Kata sandi baru minimal 8 karakter.</string>
+    <string name="otp_mismatch">Ulangi kata sandi tidak sama.</string>
+    <string name="otp_done_title">Kata sandi berhasil diubah</string>
+    <string name="otp_done_body">Silakan masuk dengan kata sandi baru Anda.</string>
+    <string name="otp_done_ok">Masuk Sekarang</string>
+    <string name="otp_tip">Tidak menerima kode? Periksa folder spam email, atau tunggu sebentar lalu tekan Kirim ulang kode.</string>
 </resources>
