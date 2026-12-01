@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\FieldDutyController;
 use App\Http\Controllers\Api\LeaveController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordOtpController;
+use App\Http\Controllers\Api\PhotoConsentController;
 use App\Http\Controllers\Api\ProfileChangeController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\WorkLocationController;
@@ -26,6 +27,7 @@ Route::post('/forgot-password/reset', [PasswordOtpController::class, 'reset'])->
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/photo-consent', [PhotoConsentController::class, 'update']);
 
     Route::get('/attendance/today', [AttendanceController::class, 'today']);
     Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn']);

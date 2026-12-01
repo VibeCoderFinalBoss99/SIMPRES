@@ -158,6 +158,19 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
     }
     private val kind get() = arguments?.getString(AttendanceFlow.ARG_KIND) ?: AttendanceFlow.CHECK_IN
 
+    // Selfie bukti kehadiran: diambil sekali sebelum lokasi dikirim. Tidak wajib, absen tetap sah tanpa foto.
+    private var selfie: ByteArray? = null
+    private var selfieDone = false
+    private val selfieCamera = registerForActivityResult(Selfie.FrontCamera()) { ok ->
+        selfie = if (ok) runCatching { Selfie.compress(requireContext()) }.getOrNull() else null.also { Selfie.file(requireContext()).delete() }
+        if (selfie == null) toast(R.string.selfie_skipped)
+        selfieDone = true
+        start()
+    }
+    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) openSelfie() else { toast(R.string.selfie_skipped); selfieDone = true; start() }
+    }
+
     override fun onReady(view: View) {
         view.findViewById<TextView>(R.id.tvScreenTitle)
             .setText(if (kind == AttendanceFlow.CHECK_OUT) R.string.checkout_title else R.string.checkin_title)
@@ -178,10 +191,65 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
     }
 
     private fun start() {
+        if (!selfieDone) return askSelfie()
         val ctx = requireContext()
         val fine = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION)
         if (fine == PackageManager.PERMISSION_GRANTED) locateAndSend()
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
+    /** Persetujuan ditanyakan sekali. Setuju: kamera depan terbuka. Tidak setuju: absen tanpa foto. */
+    private fun askSelfie() {
+        val user = Session.user
+        val prefs = requireContext().getSharedPreferences("simpres_selfie", android.content.Context.MODE_PRIVATE)
+        when {
+            user == null -> { selfieDone = true; start() }
+            user.photoConsent -> openSelfieWithPermission()
+            prefs.getBoolean("declined_${user.id}", false) -> { selfieDone = true; start() }
+            else -> android.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.selfie_consent_title)
+                .setMessage(R.string.selfie_consent_body)
+                .setCancelable(false)
+                .setPositiveButton(R.string.selfie_agree) { _, _ ->
+                    launch {
+                        val r = call { photoConsent(mapOf("agree" to true)) }
+                        if (r is ApiResult.Ok) { Session.user = r.value.user; openSelfieWithPermission() }
+                        else { toast(R.string.selfie_skipped); selfieDone = true; start() }
+                    }
+                }
+                .setNegativeButton(R.string.selfie_decline) { _, _ ->
+                    prefs.edit().putBoolean("declined_${user.id}", true).apply()
+                    selfieDone = true
+                    start()
+                }
+                .show()
+        }
+    }
+
+    private fun openSelfieWithPermission() {
+        val granted = ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (granted) openSelfie() else cameraPermission.launch(Manifest.permission.CAMERA)
+    }
+
+    private fun openSelfie() {
+        showStatus(getString(R.string.selfie_taking), retry = false)
+        runCatching { selfieCamera.launch(Selfie.uri(requireContext())) }
+            .onFailure { toast(R.string.selfie_skipped); selfieDone = true; start() }
+    }
+
+    /** Field LocationBody untuk kiriman multipart (boolean ditulis 1/0 supaya lolos validasi Laravel). */
+    private fun parts(body: com.simpres.app.data.LocationBody): Map<String, okhttp3.RequestBody> {
+        val text = "text/plain".toMediaType()
+        return buildMap {
+            put("latitude", body.latitude.toString().toRequestBody(text))
+            put("longitude", body.longitude.toString().toRequestBody(text))
+            put("accuracy", body.accuracy.toString().toRequestBody(text))
+            put("is_mock", (if (body.isMock) "1" else "0").toRequestBody(text))
+            put("is_emulator", (if (body.isEmulator) "1" else "0").toRequestBody(text))
+            body.clientUuid?.let { put("client_uuid", it.toRequestBody(text)) }
+            body.deviceInfo?.let { put("device_info", it.toRequestBody(text)) }
+            body.source?.let { put("source", it.toRequestBody(text)) }
+        }
     }
 
     private fun showStatus(text: String, retry: Boolean) {
@@ -209,7 +277,15 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
         val body = Locator.body(location, uuid)
         AttendanceFlow.kind = kind
         AttendanceFlow.accuracyM = location.accuracy.toDouble()
-        val result = call { if (kind == AttendanceFlow.CHECK_OUT) checkOut(body) else checkIn(body) }
+        val photo = selfie
+        val result = call {
+            if (photo == null) {
+                if (kind == AttendanceFlow.CHECK_OUT) checkOut(body) else checkIn(body)
+            } else {
+                val part = MultipartBody.Part.createFormData("photo", "selfie.jpg", photo.toRequestBody("image/jpeg".toMediaType()))
+                if (kind == AttendanceFlow.CHECK_OUT) checkOutWithPhoto(parts(body), part) else checkInWithPhoto(parts(body), part)
+            }
+        }
         when (result) {
             is ApiResult.Ok -> {
                 AttendanceFlow.attendance = result.value.data

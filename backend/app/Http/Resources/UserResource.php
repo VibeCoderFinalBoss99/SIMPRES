@@ -16,6 +16,8 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'phone' => $this->phone,
+            // true jika pegawai sudah menyetujui selfie saat absen.
+            'photo_consent' => $this->photo_consent_at !== null,
             'position' => $this->position,
             'role' => $this->role,
             'work_type' => $this->work_type,

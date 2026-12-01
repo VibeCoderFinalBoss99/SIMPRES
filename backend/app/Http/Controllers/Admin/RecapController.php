@@ -391,6 +391,10 @@ class RecapController extends Controller
                 'schedule' => $shift ? $shift->name.' '.substr($shift->start_time, 0, 5).'-'.substr($shift->end_time, 0, 5) : ($s ? 'Libur' : '-'),
                 'in' => $a?->check_in_at?->format('H:i'),
                 'out' => $a?->check_out_at?->format('H:i'),
+                // Selfie bukti kehadiran: hanya penanda, foto dimuat saat admin menekan tombolnya.
+                'attendance_id' => $a?->id,
+                'photo_in' => (bool) $a?->check_in_photo_path,
+                'photo_out' => (bool) $a?->check_out_photo_path,
                 'minutes' => $minutes,
                 'note' => $note,
                 'tone' => match (true) {

@@ -2,4 +2,6 @@
 <!-- Folder APK pembaruan yang boleh dibuka pemasang Android (lihat data/Updater.kt). -->
 <paths>
     <external-files-path name="updates" path="Download/" />
+    <!-- Selfie absen sementara; dihapus setelah dikecilkan dan dikirim (lihat ui/attendance/Selfie.kt). -->
+    <cache-path name="selfie" path="selfie/" />
 </paths>

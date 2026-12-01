@@ -42,10 +42,51 @@ class ConfigFragment : BaseFragment(R.layout.fragment_config) {
                 .show()
         }
 
+        showSelfie(view)
+        view.onClick(R.id.rowSelfie) { toggleSelfie(view) }
+
         view.onClick(R.id.btnSave) {
             toast(R.string.msg_saved)
             findNavController().popBackStack()
         }
+    }
+
+    private fun showSelfie(view: View) {
+        val on = com.simpres.app.data.Session.user?.photoConsent == true
+        view.findViewById<TextView>(R.id.tvSelfieValue).setText(if (on) R.string.config_selfie_on else R.string.config_selfie_off)
+    }
+
+    /** Pegawai bisa menyetujui atau menarik persetujuan foto wajah kapan saja (UU PDP). */
+    private fun toggleSelfie(view: View) {
+        val user = com.simpres.app.data.Session.user ?: return
+        val turnOn = !user.photoConsent
+        val send = {
+            launch {
+                when (val r = com.simpres.app.data.call { photoConsent(mapOf("agree" to turnOn)) }) {
+                    is com.simpres.app.data.ApiResult.Ok -> {
+                        com.simpres.app.data.Session.user = r.value.user
+                        requireContext().getSharedPreferences("simpres_selfie", android.content.Context.MODE_PRIVATE)
+                            .edit().putBoolean("declined_${user.id}", !turnOn).apply()
+                        toast(r.value.message)
+                        showSelfie(view)
+                    }
+                    is com.simpres.app.data.ApiResult.Failed -> alert(r.message)
+                    com.simpres.app.data.ApiResult.Offline -> alert(getString(R.string.msg_server_unreachable))
+                }
+            }
+        }
+        AlertDialog.Builder(requireContext()).apply {
+            if (turnOn) {
+                setTitle(R.string.selfie_consent_title)
+                setMessage(R.string.selfie_consent_body)
+                setPositiveButton(R.string.selfie_agree) { _, _ -> send() }
+            } else {
+                setTitle(R.string.selfie_turn_off_title)
+                setMessage(R.string.selfie_turn_off_body)
+                setPositiveButton(R.string.selfie_turn_off) { _, _ -> send() }
+            }
+            setNegativeButton(R.string.dialog_logout_batal, null)
+        }.show()
     }
 
     /** Data profil hanya bisa diubah admin, jadi pegawai mengirim permintaan berisi data yang perlu diubah. */

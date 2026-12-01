@@ -22,6 +22,8 @@ class Attendance extends Model
         'check_out_lng',
         'check_out_accuracy_m',
         'check_out_distance_m',
+        'check_in_photo_path',
+        'check_out_photo_path',
         'status',
         'late_minutes',
         'source',

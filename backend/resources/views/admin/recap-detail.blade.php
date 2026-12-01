@@ -56,8 +56,14 @@
                     <tr class="{{ $day['date']->isToday() ? 'today' : '' }} {{ $day['schedule'] === 'Libur' ? 'off' : '' }}">
                         <td data-label="Tanggal"><strong>{{ $day['date']->translatedFormat('D, d M') }}</strong></td>
                         <td data-label="Jadwal">{{ $day['schedule'] }}</td>
-                        <td class="num" data-label="Masuk">{{ $day['in'] ?? '-' }}</td>
-                        <td class="num" data-label="Pulang">{{ $day['out'] ?? '-' }}</td>
+                        <td class="num" data-label="Masuk">{{ $day['in'] ?? '-' }}
+                            @if ($day['photo_in'])<button type="button" class="photo-btn" title="Lihat foto wajah saat masuk"
+                                data-photo="{{ route('admin.absensi.foto', [$day['attendance_id'], 'masuk']) }}"
+                                data-caption="{{ $user->name }} · masuk {{ $day['date']->translatedFormat('d M Y') }} {{ $day['in'] }}">Foto</button>@endif</td>
+                        <td class="num" data-label="Pulang">{{ $day['out'] ?? '-' }}
+                            @if ($day['photo_out'])<button type="button" class="photo-btn" title="Lihat foto wajah saat pulang"
+                                data-photo="{{ route('admin.absensi.foto', [$day['attendance_id'], 'pulang']) }}"
+                                data-caption="{{ $user->name }} · pulang {{ $day['date']->translatedFormat('d M Y') }} {{ $day['out'] }}">Foto</button>@endif</td>
                         <td class="num" data-label="Jam kerja"><strong class="hours">{{ $day['minutes'] !== null ? $duration($day['minutes']) : '-' }}</strong></td>
                         <td data-label="Keterangan">@if ($day['note'] !== '')<span class="badge {{ $day['tone'] }}">{{ $day['note'] }}</span>@endif</td>
                     </tr>
@@ -70,7 +76,27 @@
                 </tfoot>
             </table>
         </div>
-        <div class="table-foot">Jam kerja dihitung dari check-in sampai check-out. Tugas lapangan yang diterima dihitung sesuai jam shift.
+        <div class="table-foot">Foto wajah (selfie) hanya bisa dilihat admin, dibuka satu per satu, dan dihapus otomatis setelah
+            {{ \App\Services\AttendancePhoto::KEEP_DAYS }} hari. Setiap kali foto dibuka tercatat di log audit server.<br>Jam kerja dihitung dari check-in sampai check-out. Tugas lapangan yang diterima dihitung sesuai jam shift.
             Jika ada jam yang salah, pegawai mengajukan Koreksi Absensi dari aplikasi, lalu admin memeriksanya di menu Review &amp; Persetujuan.</div>
     </div>
+
+    {{-- Foto dimuat hanya saat tombol Foto ditekan, lalu dikosongkan lagi saat jendela ditutup. --}}
+    <dialog id="photo-dialog" class="photo-dialog">
+        <img alt="Foto wajah saat absen">
+        <p class="photo-caption"></p>
+        <form method="dialog"><button class="btn secondary">Tutup</button></form>
+    </dialog>
+    <script>
+        (function () {
+            const dialog = document.getElementById('photo-dialog');
+            const img = dialog.querySelector('img');
+            document.querySelectorAll('[data-photo]').forEach(btn => btn.addEventListener('click', () => {
+                img.src = btn.dataset.photo;
+                dialog.querySelector('.photo-caption').textContent = btn.dataset.caption;
+                dialog.showModal();
+            }));
+            dialog.addEventListener('close', () => img.removeAttribute('src'));
+        })();
+    </script>
 @endsection

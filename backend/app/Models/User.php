@@ -29,6 +29,7 @@ class User extends Authenticatable
         'work_type',
         'default_shift_id',
         'photo_path',
+        'photo_consent_at',
         'is_active',
     ];
 
@@ -41,6 +42,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'is_active' => 'boolean',
+        'photo_consent_at' => 'datetime',
     ];
 
     public function workLocation(): BelongsTo

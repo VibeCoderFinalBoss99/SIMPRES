@@ -50,6 +50,8 @@ CREATE TABLE users (
   -- Shift tetap: dipakai otomatis Senin-Sabtu (Minggu libur) pada tanggal yang tidak punya baris di schedules.
   default_shift_id   BIGINT UNSIGNED NULL,
   photo_path         VARCHAR(255)    NULL,
+  -- Waktu pegawai menyetujui foto wajah (selfie) saat absen. NULL = belum setuju, absen tanpa foto.
+  photo_consent_at   TIMESTAMP NULL,
   is_active          TINYINT(1)      NOT NULL DEFAULT 1,
   email_verified_at  TIMESTAMP NULL,
   remember_token     VARCHAR(100)    NULL,
@@ -92,11 +94,14 @@ CREATE TABLE attendances (
   check_in_lng          DECIMAL(10,7)   NULL,
   check_in_accuracy_m   DECIMAL(6,1)    NULL,
   check_in_distance_m   DECIMAL(8,1)    NULL,
+  -- Selfie bukti kehadiran: hanya path file di storage private, dihapus otomatis setelah 90 hari.
+  check_in_photo_path   VARCHAR(255)    NULL,
   check_out_at          DATETIME        NULL,
   check_out_lat         DECIMAL(10,7)   NULL,
   check_out_lng         DECIMAL(10,7)   NULL,
   check_out_accuracy_m  DECIMAL(6,1)    NULL,
   check_out_distance_m  DECIMAL(8,1)    NULL,
+  check_out_photo_path  VARCHAR(255)    NULL,
   status                ENUM('hadir','terlambat','izin','alpa') NOT NULL,
   late_minutes          SMALLINT UNSIGNED NOT NULL DEFAULT 0,
   source                ENUM('online','offline') NOT NULL DEFAULT 'online',

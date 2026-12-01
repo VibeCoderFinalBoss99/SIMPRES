@@ -52,6 +52,15 @@ return [
 
     'channels' => [
 
+        // Jejak akses data sensitif (misalnya admin membuka foto absen), disimpan 1 tahun.
+        'audit' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => 'info',
+            'days' => 365,
+            'replace_placeholders' => true,
+        ],
+
         'stack' => [
             'driver' => 'stack',
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),

@@ -7,6 +7,7 @@ use App\Http\Requests\CheckInRequest;
 use App\Http\Requests\CheckOutRequest;
 use App\Http\Resources\AttendanceResource;
 use App\Models\Attendance;
+use App\Services\AttendancePhoto;
 use App\Services\AttendanceValidator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -85,6 +86,7 @@ class AttendanceController extends Controller
                 'source' => $request->input('source', 'online'),
                 'client_uuid' => $request->client_uuid,
                 'device_info' => $request->device_info,
+                'check_in_photo_path' => $this->photo($request),
             ]);
         } catch (UniqueConstraintViolationException) {
             // Dua request check-in datang bersamaan: yang kedua ditolak oleh unique (user_id, date).
@@ -126,6 +128,7 @@ class AttendanceController extends Controller
             'check_out_lng' => $request->longitude,
             'check_out_accuracy_m' => $request->accuracy,
             'check_out_distance_m' => $result['distance_m'],
+            'check_out_photo_path' => $this->photo($request) ?? $attendance->check_out_photo_path,
         ]);
 
         $early = $this->validator->earlyLeaveMinutes(
@@ -191,5 +194,19 @@ class AttendanceController extends Controller
             'message' => $result['reason'],
             'distance_m' => $result['distance_m'],
         ], 422);
+    }
+
+    /**
+     * Selfie bukti kehadiran: disimpan hanya jika pegawai sudah menyetujui. Foto tidak memengaruhi sah atau
+     * tidaknya absen (keputusan tetap dari lokasi dan jadwal).
+     */
+    private function photo(Request $request): ?string
+    {
+        AttendancePhoto::pruneDaily();
+        if (! $request->hasFile('photo') || ! $request->user()->photo_consent_at) {
+            return null;
+        }
+
+        return AttendancePhoto::store($request->file('photo'));
     }
 }

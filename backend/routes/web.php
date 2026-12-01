@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AttendancePhotoController;
 use App\Http\Controllers\Admin\AuditController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\ChangeRequestController;
@@ -56,7 +57,9 @@ Route::prefix('admin')->group(function () {
         Route::get('/pengajuan', [SubmissionController::class, 'index'])->name('admin.pengajuan.index');
         // {type}: izin, koreksi, atau tugas (dicek di SubmissionController).
         Route::get('/pengajuan/{type}/{id}', [SubmissionController::class, 'show'])->whereNumber('id')->name('admin.pengajuan.show');
-        Route::get('/pengajuan/{type}/{id}/file', [SubmissionController::class, 'file'])->whereNumber('id')->name('admin.pengajuan.file');
+        Route::get('/absensi/{attendance}/foto/{kind}', [AttendancePhotoController::class, 'show'])
+            ->whereIn('kind', ['masuk', 'pulang'])->name('admin.absensi.foto');
+        Route::get('/pengajuan/{type}/{id}/file',[SubmissionController::class, 'file'])->whereNumber('id')->name('admin.pengajuan.file');
         Route::post('/pengajuan/{type}/{id}/keputusan', [SubmissionController::class, 'review'])->whereNumber('id')->name('admin.pengajuan.review');
 
         Route::get('/rekap', [RecapController::class, 'index'])->name('admin.rekap.index');

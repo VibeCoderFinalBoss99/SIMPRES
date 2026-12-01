@@ -508,4 +508,19 @@
     <string name="otp_done_body">Silakan masuk dengan kata sandi baru Anda.</string>
     <string name="otp_done_ok">Masuk Sekarang</string>
     <string name="otp_tip">Tidak menerima kode? Periksa folder spam email, atau tunggu sebentar lalu tekan Kirim ulang kode.</string>
+    <!-- Selfie saat absen (bukti kehadiran, bukan pengenalan wajah). -->
+    <string name="selfie_consent_title">Foto wajah saat absen</string>
+    <string name="selfie_consent_body">Untuk mencegah titip absen, SIMPRES akan mengambil foto wajah Anda dengan kamera depan setiap check-in dan check-out.\n\n• Foto hanya bisa dilihat admin Puskesmas.\n• Foto bukan untuk pengenalan wajah otomatis.\n• Foto dihapus otomatis setelah 90 hari.\n• Anda bisa mengubah pilihan ini kapan saja di Profil → Pengaturan &amp; tampilan.\n\nJika tidak setuju, absen tetap bisa dilakukan tanpa foto.</string>
+    <string name="selfie_agree">Setuju</string>
+    <string name="selfie_decline">Tidak, tanpa foto</string>
+    <string name="selfie_skipped">Absen dikirim tanpa foto wajah.</string>
+    <string name="selfie_taking">Ambil foto wajah dengan kamera depan…</string>
+    <string name="config_selfie">Foto wajah saat absen</string>
+    <string name="config_selfie_on">Aktif</string>
+    <string name="config_selfie_off">Tidak aktif</string>
+    <string name="selfie_turn_off_title">Matikan foto wajah?</string>
+    <string name="selfie_turn_off_body">Absen berikutnya dikirim tanpa foto. Foto yang sudah ada tetap dihapus otomatis setelah 90 hari.</string>
+    <string name="selfie_turn_off">Matikan</string>
+    <string name="web_selfie_take">Ambil Foto</string>
+    <string name="web_selfie_body">Tekan Ambil Foto, lalu foto wajah Anda dengan kamera depan. Foto hanya bisa dilihat admin.</string>
 </resources>

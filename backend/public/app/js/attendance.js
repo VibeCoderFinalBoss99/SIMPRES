@@ -201,9 +201,65 @@ defineScreen('checkIn', {
         onClick(view, 'btnLocate', () => locateAndSend(view, ctx));
         onClick(view, 'btnAuto', () => locateAndSend(view, ctx));
         showMap(view, ctx, null);
-        locateAndSend(view, ctx);
+        // Selfie bukti kehadiran dulu (tidak wajib), lalu lokasi dikirim.
+        takeSelfie().then(photo => { ctx.photo = photo; if (ctx.alive) locateAndSend(view, ctx); });
     },
 });
+
+/**
+ * Selfie saat absen (bukan pengenalan wajah). Kamera hanya bisa dibuka dari ketukan pengguna (aturan Safari iPhone),
+ * jadi selalu lewat tombol di dialog. Hasil: Blob JPEG kecil tanpa EXIF, atau null (absen tanpa foto).
+ */
+function takeSelfie() {
+    const user = Session.user;
+    if (!user) return Promise.resolve(null);
+    const declinedKey = 'selfie_declined_' + user.id;
+    if (!user.photo_consent && store.get(declinedKey)) return Promise.resolve(null);
+    return new Promise(resolve => {
+        const input = el('<input type="file" accept="image/*" capture="user" hidden>');
+        document.body.appendChild(input);
+        const done = blob => { input.remove(); if (!blob) toast(S('selfie_skipped')); resolve(blob); };
+        input.addEventListener('change', async () => done(input.files[0] ? await compressSelfie(input.files[0]) : null));
+        input.addEventListener('cancel', () => done(null));
+        const open = () => input.click();
+        if (user.photo_consent) {
+            dialog({
+                title: S('selfie_consent_title'), message: S('web_selfie_body'), cancelable: false,
+                buttons: [{ text: S('selfie_decline'), onClick: () => done(null) }, { text: S('web_selfie_take'), onClick: open }],
+            });
+        } else {
+            dialog({
+                title: S('selfie_consent_title'), message: S('selfie_consent_body'), cancelable: false,
+                buttons: [
+                    { text: S('selfie_decline'), onClick: () => { store.set(declinedKey, true); done(null); } },
+                    {
+                        text: S('selfie_agree'), onClick: () => {
+                            open(); // dibuka langsung di dalam ketukan, baru persetujuan dikirim ke server
+                            api.photoConsent({ agree: true }).then(r => { if (r.ok) Session.user = r.value.user; });
+                        },
+                    },
+                ],
+            });
+        }
+    });
+}
+
+/** Foto dikecilkan maksimal 720 px lewat canvas, sehingga metadata EXIF (termasuk lokasi GPS) ikut terbuang. */
+async function compressSelfie(file) {
+    try {
+        const url = URL.createObjectURL(file);
+        const img = await new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = url; });
+        URL.revokeObjectURL(url);
+        const scale = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        return await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.8));
+    } catch {
+        return null;
+    }
+}
 
 function showStatus(view, text, retry) {
     setText(find(view, 'tvHint'), text);
@@ -228,7 +284,14 @@ async function locateAndSend(view, ctx) {
     const body = Locator.body(location, uuid);
     AttendanceFlow.kind = ctx.kind;
     AttendanceFlow.accuracyM = location.accuracy;
-    const r = ctx.kind === 'check-out' ? await api.checkOut(body) : await api.checkIn(body);
+    let payload = body;
+    if (ctx.photo) {
+        // Dengan selfie: dikirim sebagai form (boolean ditulis 1/0 supaya lolos validasi server).
+        payload = new FormData();
+        Object.entries(body).forEach(([k, v]) => { if (v !== null && v !== undefined) payload.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : v); });
+        payload.append('photo', ctx.photo, 'selfie.jpg');
+    }
+    const r = ctx.kind === 'check-out' ? await api.checkOut(payload) : await api.checkIn(payload);
     ctx.busy = false;
     if (!ctx.alive) return;
     if (r.ok) {

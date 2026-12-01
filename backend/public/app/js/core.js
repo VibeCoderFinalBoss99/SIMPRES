@@ -7,7 +7,7 @@
 
 const API_URL = new URL('../api/', location.href).href;
 /** Versi tampilan web (sama dengan versi aplikasi Android). */
-const WEB_VERSION = '0.4.2';
+const WEB_VERSION = '0.5.0';
 
 // ------------------------------------------------------------------ teks dan ikon dari res Android
 /** getString(R.string.x, a, b) dengan format %1$s / %d / %s seperti Android. */
@@ -81,6 +81,7 @@ const api = {
     today: () => call('GET', 'attendance/today'),
     checkIn: b => call('POST', 'attendance/check-in', b),
     checkOut: b => call('POST', 'attendance/check-out', b),
+    photoConsent: b => call('POST', 'photo-consent', b),
     history: month => call('GET', 'attendance?month=' + month),
     schedules: month => call('GET', 'schedules?month=' + month),
     leaves: status => call('GET', 'leaves' + (status ? '?status=' + status : '')),

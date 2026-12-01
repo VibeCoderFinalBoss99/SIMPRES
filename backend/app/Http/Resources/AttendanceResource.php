@@ -26,6 +26,9 @@ class AttendanceResource extends JsonResource
             'check_out_accuracy_m' => $this->toFloat($this->check_out_accuracy_m),
             'check_out_distance_m' => $this->toFloat($this->check_out_distance_m),
             'source' => $this->source,
+            // Hanya tanda ada atau tidaknya foto. File foto tidak pernah dikirim ke aplikasi pegawai.
+            'has_check_in_photo' => $this->check_in_photo_path !== null,
+            'has_check_out_photo' => $this->check_out_photo_path !== null,
             'client_uuid' => $this->client_uuid,
             // Lama kerja dan pulang lebih cepat, dihitung dari jam absen dan jadwal hari itu.
             'work_minutes' => $this->check_in_at && $this->check_out_at

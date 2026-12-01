@@ -285,6 +285,28 @@ defineScreen('config', {
                 setText(themeValue, ThemeMode.label());
             });
         });
+        // Foto wajah saat absen: pegawai bisa menyetujui atau menarik persetujuan kapan saja (UU PDP).
+        const selfieValue = find(view, 'tvSelfieValue');
+        const showSelfie = () => setText(selfieValue, S(Session.user?.photo_consent ? 'config_selfie_on' : 'config_selfie_off'));
+        showSelfie();
+        onClick(view, 'rowSelfie', () => {
+            const user = Session.user;
+            if (!user) return;
+            const turnOn = !user.photo_consent;
+            const send = async () => {
+                const r = await api.photoConsent({ agree: turnOn });
+                if (!r.ok) return showFailure(r);
+                Session.user = r.value.user;
+                store.set('selfie_declined_' + user.id, !turnOn);
+                toast(r.value.message);
+                showSelfie();
+            };
+            dialog({
+                title: S(turnOn ? 'selfie_consent_title' : 'selfie_turn_off_title'),
+                message: S(turnOn ? 'selfie_consent_body' : 'selfie_turn_off_body'),
+                buttons: [{ text: S('dialog_logout_batal') }, { text: S(turnOn ? 'selfie_agree' : 'selfie_turn_off'), onClick: send }],
+            });
+        });
         onClick(view, 'btnSave', () => { toast(S('msg_saved')); back(); });
     },
 });

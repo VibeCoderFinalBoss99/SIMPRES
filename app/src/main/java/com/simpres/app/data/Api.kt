@@ -49,6 +49,8 @@ data class User(
     @SerializedName("work_type") val workType: String? = null,
     /** Nama shift tetap, misalnya Pagi (null untuk pegawai shift). */
     @SerializedName("default_shift") val defaultShift: String? = null,
+    /** true jika pegawai sudah menyetujui selfie saat absen. */
+    @SerializedName("photo_consent") val photoConsent: Boolean = false,
 ) {
     fun workTypeLabel(): String = when (workType) {
         "shift" -> "Shift (jadwal per bulan)"
@@ -59,6 +61,7 @@ data class User(
 
 data class LoginResponse(val message: String, val token: String, val user: User)
 data class UserResponse(val user: User)
+data class ConsentResponse(val message: String, val user: User)
 /** Reply of forgot-password: [email] is masked, for example si***@gmail.com. */
 data class ForgotResponse(val message: String, val email: String)
 /** Tujuan kode lupa sandi: email dan nomor WhatsApp yang disamarkan; [whatsapp] null jika tidak tersedia. */
@@ -180,6 +183,16 @@ interface SimpresApi {
     @GET("attendance/today") suspend fun today(): DataResponse<Today>
     @POST("attendance/check-in") suspend fun checkIn(@Body body: LocationBody): AttendanceResponse
     @POST("attendance/check-out") suspend fun checkOut(@Body body: LocationBody): AttendanceResponse
+    /** Absen dengan selfie bukti kehadiran (multipart). Field sama dengan LocationBody. */
+    @Multipart @POST("attendance/check-in") suspend fun checkInWithPhoto(
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part photo: MultipartBody.Part,
+    ): AttendanceResponse
+    @Multipart @POST("attendance/check-out") suspend fun checkOutWithPhoto(
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part photo: MultipartBody.Part,
+    ): AttendanceResponse
+    @POST("photo-consent") suspend fun photoConsent(@Body body: Map<String, Boolean>): ConsentResponse
     @GET("attendance") suspend fun history(@Query("month") month: String): ListResponse<Attendance>
 
     @GET("schedules") suspend fun schedules(@Query("month") month: String): ListResponse<Schedule>

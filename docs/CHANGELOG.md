@@ -156,3 +156,14 @@ Minggu pengujian fitur dan perbaikan bug.
 
 ### Diperbaiki
 - Versi web: hitung mundur "Kirim ulang" tampil sebagai "%1$02d".
+
+## [0.5.0] – 1 Desember 2026
+
+### Ditambah
+- **Foto wajah (selfie) saat check-in dan check-out** sebagai bukti kehadiran, di aplikasi Android dan website (termasuk iPhone). Bukan pengenalan wajah otomatis: foto tidak memengaruhi sah atau tidaknya absen.
+- Persetujuan pegawai ditanyakan sekali dan bisa diubah kapan saja di Profil → Pengaturan & tampilan. Pegawai yang tidak setuju tetap bisa absen tanpa foto.
+- Admin Web: tombol **Foto** di Rekap Jam Kerja → Lihat per hari untuk melihat selfie masuk dan pulang.
+- Foto disimpan private, dikecilkan dan dibersihkan dari metadata (termasuk lokasi GPS di foto), dihapus otomatis setelah 90 hari, dan setiap kali admin membuka foto tercatat di log audit. Penjelasan lengkap: [KEAMANAN_FOTO_ABSEN.md](KEAMANAN_FOTO_ABSEN.md).
+
+### Database
+- Kolom baru `users.photo_consent_at`, `attendances.check_in_photo_path`, dan `attendances.check_out_photo_path` ([update_v0.5.0.sql](database/update_v0.5.0.sql)).
