@@ -26,7 +26,7 @@ class Settings
             'checkin_open_before_min' => ['Check-in dibuka sebelum jam masuk (menit)', 60, 'number', 0, 240,
                 'Contoh 60: shift Pagi 07.30 baru bisa check-in mulai 06.30. Lebih awal ditolak "belum masuk jam kerja".'],
             'holidays' => ['Hari libur nasional', "2026-12-25 Hari Raya Natal\n2027-01-01 Tahun Baru Masehi", 'list', 0, 0,
-                'Satu baris satu tanggal: YYYY-MM-DD Nama libur. Pegawai dengan shift tetap otomatis libur, tidak dihitung alpa.'],
+                'Satu baris satu tanggal: YYYY-MM-DD Nama libur. Pegawai dengan shift tetap otomatis libur, tidak dihitung tidak masuk kerja.'],
         ],
         'Deteksi risiko' => [
             'reject_mock' => ['Tolak lokasi palsu (fake GPS / mock location)', true, 'bool', 0, 0,

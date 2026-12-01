@@ -35,8 +35,6 @@ class EmployeeController extends Controller
                 'role' => 'pegawai',
                 'work_type' => 'non_shift',
                 'work_location_id' => WorkLocation::value('id'),
-                // Shift paling pagi (biasanya Pagi) jadi pilihan awal shift tetap.
-                'default_shift_id' => Shift::orderBy('start_time')->value('id'),
             ]),
             'locations' => WorkLocation::orderBy('name')->get(),
             'shifts' => Shift::orderBy('start_time')->get(),
@@ -77,12 +75,10 @@ class EmployeeController extends Controller
         return redirect()->route('admin.pegawai.index')->with('success', "Data {$user->name} berhasil disimpan.");
     }
 
-    /** Pegawai shift tidak memakai shift tetap; jadwalnya selalu dari roster. */
+    /** Non-shift selalu masuk shift Pagi. Pegawai shift tidak punya shift tetap; jadwalnya dari Roster per bulan. */
     private function scheduleFields(array $data): array
     {
-        if ($data['work_type'] === 'shift') {
-            $data['default_shift_id'] = null;
-        }
+        $data['default_shift_id'] = $data['work_type'] === 'non_shift' ? Shift::morningId() : null;
 
         return $data;
     }

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Pegawai meminta perubahan data profil (nama, NIP, jabatan, unit, nomor HP) dari menu Pengaturan aplikasi.
+ * Pegawai meminta perubahan data profil (nama, NIP, jabatan, nomor HP) dari menu Pengaturan aplikasi.
  * Data profil hanya boleh diubah admin, jadi permintaan dikirim ke setiap admin aktif sebagai notifikasi
  * (tampil di Dashboard Admin Web) dan, jika email server diatur, juga lewat email.
  */

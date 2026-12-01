@@ -15,7 +15,7 @@
 
     <div class="person" style="margin:16px 0 18px">
         <span class="avatar">{{ $initials }}</span>
-        <span><strong>{{ $item->user->name }}</strong><small>{{ $item->user->position }} · {{ $item->user->unit }} · NIP {{ $item->user->nip }}</small></span>
+        <span><strong>{{ $item->user->name }}</strong><small>{{ $item->user->position }} · NIP {{ $item->user->nip }}</small></span>
     </div>
 
     <dl class="detail">

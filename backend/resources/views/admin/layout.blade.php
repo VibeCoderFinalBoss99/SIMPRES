@@ -25,7 +25,7 @@
         ['Data Pegawai', 'admin/pegawai', 'admin/pegawai*', 'users'],
         ['Lokasi Kerja', 'admin/lokasi', 'admin/lokasi*', 'pin'],
         ['Roster', 'admin/jadwal', ['admin/jadwal*', 'admin/shift*'], 'calendar'],
-        ['Rekap & Ekspor', 'admin/rekap', 'admin/rekap*', 'download'],
+        ['Rekap Jam Kerja', 'admin/rekap', 'admin/rekap*', 'download'],
         ['Audit Log', 'admin/audit', 'admin/audit*', 'history'],
         ['Konfigurasi', 'admin/konfigurasi', 'admin/konfigurasi*', 'sliders'],
     ];
@@ -52,6 +52,12 @@
             @endforeach
         </nav>
 
+        {{-- Buku panduan admin (PDF bergambar), dibuka di tab baru. --}}
+        <a class="sidebar-guide" href="{{ asset('panduan/panduan-admin-simpres.pdf') }}" target="_blank" rel="noopener">
+            @include('admin.icon', ['name' => 'download'])
+            <span><strong>Panduan Admin</strong><small>Buku panduan (PDF)</small></span>
+        </a>
+
         <div class="sidebar-user">
             <span class="avatar light">{{ $initials }}</span>
             <span class="who"><strong>{{ $admin->name }}</strong><small>{{ $admin->email }}</small></span>
@@ -66,6 +72,7 @@
         <header class="topbar">
             <button type="button" class="menu-toggle" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false" data-menu-open>
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <span>Menu</span>
             </button>
             <div class="topbar-title">
                 <h1>@yield('title')</h1>

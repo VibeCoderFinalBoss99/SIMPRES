@@ -57,11 +57,11 @@ class ProfileChangeAndBellTest extends TestCase
     {
         $pagi = $this->makeShift();
         $user = $this->makePegawai(null, ['email' => 'rina.test@simpres.test', 'password' => 'rahasia123',
-            'work_type' => 'petugas_lapangan', 'default_shift_id' => $pagi->id]);
+            'work_type' => 'non_shift', 'default_shift_id' => $pagi->id]);
 
         $this->postJson('/api/login', ['email' => $user->email, 'password' => 'rahasia123'])
             ->assertOk()
-            ->assertJsonPath('user.work_type', 'petugas_lapangan')
+            ->assertJsonPath('user.work_type', 'non_shift')
             ->assertJsonPath('user.default_shift', 'Pagi');
     }
 }

@@ -19,7 +19,7 @@ const Marks = {
     TERLAMBAT: { label: 'Terlambat', fill: 'warn_tint', text: 'warn_text' },
     CUTI: { label: 'Cuti / izin', fill: 'primary_tint', text: 'primary_on_tint' },
     LAPANGAN: { label: 'Tugas lapangan', fill: 'teal_tint', text: 'teal_text' },
-    ALPA: { label: 'Alpa', fill: 'danger_tint', text: 'danger_text' },
+    ALPA: { label: 'Tidak masuk kerja', fill: 'danger_tint', text: 'danger_text' },
     LIBUR: { label: 'Libur', fill: 'surface', text: 'danger' },
     MENUNGGU: { label: 'Izin menunggu', fill: 'border', text: 'ink_muted' },
     PAGI: { label: 'Pagi', fill: 'success_tint', text: 'success_text' },
@@ -225,6 +225,45 @@ function durationText(minutes) {
     return minutes < 60 ? `${minutes} m` : `${Math.floor(minutes / 60)} j ${minutes % 60} m`;
 }
 
+/** 401 -> "6 jam 41 menit", 0 -> "0 jam". */
+function hoursText(minutes) {
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    return [h > 0 || m === 0 ? `${h} jam` : '', m > 0 ? `${m} menit` : ''].filter(Boolean).join(' ');
+}
+
+/** Lama shift dalam menit; shift yang melewati tengah malam dihitung sampai esok hari. */
+function shiftMinutes(start, end) {
+    const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    const s = toMin(start), e = toMin(end);
+    return e > s ? e - s : e + 1440 - s;
+}
+
+/** Total menit kerja bulan ini dan jam kerja wajib (jadwal sampai kemarin, tanpa libur dan izin diterima). */
+function monthHours(data, today) {
+    const worked = Object.values(data.attendances).reduce((n, a) => n + (a.work_minutes || 0), 0);
+    let required = 0;
+    Object.values(data.schedules).forEach(s => {
+        const d = new Date(s.date + 'T00:00:00');
+        const leave = data.leaveOn(d);
+        const onLeave = data.attendances[s.date]?.status === 'izin' || (leave && leave.status === 'diterima' && leave.type !== 'izin_keluar');
+        if (d < today && !s.is_day_off && !s.holiday && s.shift && !onLeave) required += shiftMinutes(s.shift.start_time, s.shift.end_time);
+    });
+    return { worked, required };
+}
+
+/** Kotak besar "Total jam kerja" (sama dengan addHoursBanner di Android): angka utama rekap pegawai. */
+function hoursBanner(worked, required, monthTitle) {
+    const box = col('align-self:stretch;background:var(--primary);border-radius:16px;padding:14px 18px;margin-bottom:12px');
+    const small = (t, o) => { const v = textView('T_Small', t, 'white'); v.style.opacity = o; return v; };
+    const big = textView('T_TitleL', hoursText(worked), 'white');
+    big.style.fontSize = '26px';
+    const diff = worked - required;
+    box.append(small('Total jam kerja · ' + monthTitle, .85), big,
+        small(required === 0 ? 'Dihitung dari jam check-in sampai check-out'
+            : `Jam kerja wajib ${hoursText(required)} · ` + (diff >= 0 ? 'sudah terpenuhi' : `kurang ${hoursText(-diff)}`), .9));
+    return box;
+}
+
 // ------------------------------------------------------------------ data satu bulan (MonthData)
 async function loadMonth(month, withAttendance) {
     const key = Format.month(month);
@@ -322,7 +361,7 @@ const CoachMarks = {
     isDone(key) { return store.get('guide_' + key, false); },
     reset() { Object.keys(localStorage).filter(k => k.startsWith('simpres_guide_')).forEach(k => localStorage.removeItem(k)); },
     showOnce(key, steps) {
-        steps = steps.filter(s => s.target && s.target.offsetParent !== null);
+        steps = steps.filter(s => s.target === null || (s.target && s.target.offsetParent !== null));
         if (!steps.length || this.isDone(key)) return;
         const overlay = el(`<div style="position:fixed;inset:0;z-index:40;animation:fade .2s ease-out">
             <svg style="position:absolute;inset:0;width:100%;height:100%"><defs><mask id="guideMask"><rect width="100%" height="100%" fill="white"/><rect id="guideHole" rx="18" fill="black"/></mask></defs>
@@ -336,12 +375,14 @@ const CoachMarks = {
         const showStep = i => {
             index = i;
             const step = steps[i];
-            step.target.scrollIntoView({ block: 'center' });
+            if (step.target) step.target.scrollIntoView({ block: 'center' });
             requestAnimationFrame(() => {
-                const r = step.target.getBoundingClientRect();
                 const o = overlay.getBoundingClientRect();
                 const pad = 6;
-                const hole = { x: r.left - o.left - pad, y: r.top - o.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 };
+                // Tanpa sorotan (langkah sambutan): lubang kosong dan kartu di tengah layar.
+                const r = step.target ? step.target.getBoundingClientRect() : null;
+                const hole = r ? { x: r.left - o.left - pad, y: r.top - o.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 }
+                    : { x: 0, y: o.height / 2, w: 0, h: 0 };
                 ['guideHole', 'guideRing'].forEach(id => {
                     const rect = overlay.querySelector('#' + id);
                     rect.setAttribute('x', hole.x); rect.setAttribute('y', hole.y);
@@ -351,14 +392,17 @@ const CoachMarks = {
                 setText(find(card, 'tvGuideTitle'), S(step.title));
                 setText(find(card, 'tvGuideBody'), S(step.body));
                 setText(find(card, 'btnGuideNext'), S(i === steps.length - 1 ? 'guide_done' : 'guide_next'));
+                show(find(card, 'btnGuideBack'), i > 0);
+                find(card, 'btnGuideSkip').style.visibility = i === steps.length - 1 ? 'hidden' : '';
                 const gap = 14, h = card.offsetHeight;
                 const below = hole.y + hole.h + gap;
-                let y = below + h < o.height - gap ? below : hole.y - gap - h;
+                let y = !r ? (o.height - h) / 2 : below + h < o.height - gap ? below : hole.y - gap - h;
                 card.style.top = Math.min(Math.max(gap, y), Math.max(gap, o.height - h - gap)) + 'px';
             });
         };
         onClickEl(find(card, 'btnGuideSkip'), finish);
         onClickEl(find(card, 'btnGuideNext'), () => (index === steps.length - 1 ? finish() : showStep(index + 1)));
+        onClickEl(find(card, 'btnGuideBack'), () => { if (index > 0) showStep(index - 1); });
         showStep(0);
     },
 };

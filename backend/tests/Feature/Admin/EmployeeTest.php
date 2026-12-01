@@ -28,7 +28,6 @@ class EmployeeTest extends TestCase
             'password' => 'rahasia123',
             'phone' => '081234567890',
             'position' => 'Apoteker',
-            'unit' => 'Farmasi',
             'role' => 'pegawai',
             'work_location_id' => $this->makeLocation()->id,
             'work_type' => 'non_shift',
@@ -36,14 +35,21 @@ class EmployeeTest extends TestCase
         ], $data);
     }
 
-    public function test_pegawai_non_shift_wajib_punya_shift_tetap(): void
+    public function test_non_shift_otomatis_shift_pagi_dan_jabatan_wajib(): void
     {
-        $this->post('/admin/pegawai', $this->data(['default_shift_id' => '']))
-            ->assertSessionHasErrors(['default_shift_id' => 'Pilih shift tetap untuk pegawai non-shift atau petugas lapangan.']);
-        $this->post('/admin/pegawai', $this->data(['work_type' => 'petugas_lapangan', 'default_shift_id' => '']))
-            ->assertSessionHasErrors('default_shift_id');
-        $this->post('/admin/pegawai', $this->data(['work_type' => 'karyawan']))->assertSessionHasErrors('work_type');
-        $this->assertDatabaseMissing('users', ['email' => 'rina@simpres.test']);
+        $pagi = $this->makeShift(['name' => 'Pagi']);
+        $this->makeShift(['name' => 'Siang', 'start_time' => '14:00:00', 'end_time' => '21:00:00']);
+
+        // Shift tetap yang dikirim diabaikan: non-shift selalu Pagi.
+        $this->post('/admin/pegawai', $this->data(['default_shift_id' => '']))->assertRedirect('/admin/pegawai');
+        $this->assertSame($pagi->id, User::where('email', 'rina@simpres.test')->value('default_shift_id'));
+
+        // Pilihan petugas lapangan sudah tidak ada, dan jabatan wajib diisi.
+        $this->post('/admin/pegawai', $this->data(['email' => 'x@simpres.test', 'nip' => '1', 'work_type' => 'petugas_lapangan']))
+            ->assertSessionHasErrors('work_type');
+        $this->post('/admin/pegawai', $this->data(['email' => 'y@simpres.test', 'nip' => '2', 'position' => '']))
+            ->assertSessionHasErrors(['position' => 'Jabatan wajib diisi.']);
+        $this->get('/admin/pegawai/create')->assertOk()->assertDontSee('Petugas lapangan')->assertDontSee('name="unit"', false);
     }
 
     public function test_pegawai_shift_tidak_menyimpan_shift_tetap(): void

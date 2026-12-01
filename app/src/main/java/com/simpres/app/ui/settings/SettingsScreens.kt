@@ -24,7 +24,7 @@ class ConfigFragment : BaseFragment(R.layout.fragment_config) {
         view.onClick(R.id.rowChangeInfo) { askChangeInfo() }
         com.simpres.app.data.Session.user?.let { u ->
             view.findViewById<TextView>(R.id.tvUserName).text = u.name
-            view.findViewById<TextView>(R.id.tvUserRole).text = listOfNotNull(u.position, u.unit).joinToString(" · ")
+            view.findViewById<TextView>(R.id.tvUserRole).text = listOfNotNull(u.position, u.workTypeLabel()).joinToString(" · ")
         }
 
         // Mode tampilan: Ikuti sistem / Terang / Gelap. Layar langsung berganti setelah dipilih.

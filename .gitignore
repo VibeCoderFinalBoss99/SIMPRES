@@ -12,3 +12,7 @@
 
 # Konfigurasi Firebase (jangan di-upload ke repo publik)
 /app/google-services.json
+
+# Buku panduan: screenshot dan HTML sementara (dibuat ulang oleh tools/panduan/*.py)
+tools/panduan/shots/
+tools/panduan/out/

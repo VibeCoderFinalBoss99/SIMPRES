@@ -71,8 +71,19 @@ class PdfTable
             $s .= self::cells($columns, $total, $y, 9, true, '0.1 0.1 0.1');
             $y -= self::ROW_H;
         }
-        if ($note !== '') {
-            $s .= self::text(self::M, $y - 16, $note, 8, false, '0.33 0.33 0.33');
+        // Catatan dipecah per baris supaya tidak keluar dari kertas.
+        $line = '';
+        foreach ($note === '' ? [] : explode(' ', $note) as $word) {
+            if ($line !== '' && self::width($line.' '.$word, 8) > self::W - 2 * self::M) {
+                $y -= 12;
+                $s .= self::text(self::M, $y - 4, $line, 8, false, '0.33 0.33 0.33');
+                $line = $word;
+            } else {
+                $line = $line === '' ? $word : $line.' '.$word;
+            }
+        }
+        if ($line !== '') {
+            $s .= self::text(self::M, $y - 16, $line, 8, false, '0.33 0.33 0.33');
         }
         $s .= self::text(self::W - self::M - 70, self::M - 14, "Halaman $no dari $count", 8, false, '0.45 0.45 0.45');
 

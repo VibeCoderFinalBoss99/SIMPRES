@@ -1,11 +1,11 @@
 @extends('admin.layout')
 
 @section('title', 'Roster')
-@section('subtitle', 'Jadwal shift dan libur per pegawai. Pegawai non-shift dan petugas lapangan otomatis memakai shift tetap; roster hanya untuk perubahan.')
+@section('subtitle', 'Pegawai Shift diatur per bulan di sini. Pegawai Non-shift otomatis masuk shift Pagi setiap Senin-Sabtu.')
 
 @php
     $initials = fn ($name) => collect(explode(' ', $name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
-    $chip = fn ($name) => match ($name) { 'Pagi' => 'green', 'Siang' => 'amber', 'Malam' => '', default => 'blue' };
+    $chip = fn ($name) => match ($name) { 'Pagi' => 'green', 'Siang' => 'amber', 'Malam' => 'navy', 'Tengah Malam' => 'purple', default => 'blue' };
     $dayNames = [1 => 'Sen', 2 => 'Sel', 3 => 'Rab', 4 => 'Kam', 5 => 'Jum', 6 => 'Sab', 7 => 'Min'];
     $shiftLabel = fn ($shift) => $shift->name.' ('.substr($shift->start_time, 0, 5).'-'.substr($shift->end_time, 0, 5).')';
 @endphp
@@ -39,7 +39,7 @@
                             {{-- Klik nama untuk langsung mengatur jadwal bulan pegawai ini. --}}
                             <a class="person" href="{{ route('admin.jadwal.index', ['user_id' => $employee->id, 'month' => $weekStart->format('Y-m')]) }}#bulanan" title="Atur jadwal {{ $employee->name }}">
                                 <span class="avatar">{{ $initials($employee->name) }}</span>
-                                <span><strong>{{ $employee->name }}</strong><small>{{ \App\Models\User::WORK_TYPES[$employee->work_type] ?? '' }} · {{ $employee->unit }}</small></span>
+                                <span><strong>{{ $employee->name }}</strong><small>{{ \App\Models\User::WORK_TYPES[$employee->work_type] ?? '' }} · {{ $employee->position }}</small></span>
                             </a>
                         </td>
                         @foreach ($weekDays as $day)
@@ -60,8 +60,8 @@
             </table>
         </div>
         <div class="legend">Keterangan:
-            <span class="badge green">Pagi</span><span class="badge amber">Siang</span><span class="badge">Malam / Libur</span><span class="badge blue">Shift lain</span>
-            <span class="badge green auto">Garis putus</span> = otomatis dari shift tetap pegawai. Klik nama pegawai untuk mengubah jadwalnya.
+            <span class="badge green">Pagi</span><span class="badge amber">Siang</span><span class="badge navy">Malam</span><span class="badge purple">Tengah Malam</span><span class="badge">Libur</span><span class="badge blue">Shift lain</span>
+            <span class="badge green auto">Garis putus</span> = otomatis (Non-shift selalu Pagi). Klik nama pegawai untuk mengubah jadwalnya.
         </div>
     </div>
 
@@ -175,64 +175,243 @@
     @endif
 
     {{-- ===================== Isi sekaligus ===================== --}}
-    <h2 id="isi-sekaligus" style="margin-top:26px">Isi jadwal sekaligus (sampai 12 bulan)</h2>
-    <form method="POST" action="{{ route('admin.jadwal.fill') }}" class="card">
+    @php
+        $shiftStaff = $employees->where('work_type', 'shift')->values();
+        $oldUsers = collect(old('user_ids', []))->map(fn ($id) => (string) $id)->all();
+        $oldDays = old('weekdays', ['1', '2', '3', '4', '5', '6']);
+        $defaultShift = (string) old('shift_id', \App\Models\Shift::morningId());
+    @endphp
+    <section id="isi-sekaligus" class="wizard-head">
+        <div>
+            <h2>Isi jadwal sekaligus</h2>
+            <p class="muted">Untuk pegawai <strong>Shift</strong>: isi jadwal beberapa bulan dalam satu kali simpan. Pegawai Non-shift tidak perlu
+                diisi karena otomatis masuk shift Pagi setiap Senin-Sabtu.</p>
+        </div>
+    </section>
+
+    <form method="POST" action="{{ route('admin.jadwal.fill') }}" class="wizard" id="fill-form" novalidate>
         @csrf
-        <p class="muted" style="margin-top:0">
-            Cocok untuk pegawai shift yang polanya sama dalam waktu lama, misalnya Pagi setiap Senin-Sabtu selama setahun.
-            Pegawai non-shift dan petugas lapangan tidak perlu diisi karena sudah otomatis memakai shift tetap.
-        </p>
+        <div class="wizard-steps">
+            {{-- Langkah 1: pegawai --}}
+            <div class="card step">
+                <div class="step-head"><span class="step-num">1</span>
+                    <div><h3>Pilih pegawai</h3><p class="muted">Centang pegawai yang jadwalnya sama.</p></div>
+                    <span class="step-count" id="pick-count">0 dipilih</span></div>
+                @if ($shiftStaff->isEmpty())
+                    <div class="note">@include('admin.icon', ['name' => 'info'])
+                        <span>Belum ada pegawai berjenis Shift. Ubah jenis kerja pegawai di <a href="{{ route('admin.pegawai.index') }}">Data Pegawai</a>.</span></div>
+                @else
+                    <div class="pick-tools">
+                        <label class="pick-search">@include('admin.icon', ['name' => 'search'])
+                            <input type="search" id="pick-search" placeholder="Cari nama atau jabatan" aria-label="Cari pegawai"></label>
+                        <button type="button" class="btn secondary small" id="pick-all">Pilih semua</button>
+                        <button type="button" class="btn secondary small" id="pick-none">Kosongkan</button>
+                    </div>
+                    <div class="pick-list" id="pick-list">
+                        @foreach ($shiftStaff as $employee)
+                            <label class="pick-item" data-search="{{ mb_strtolower($employee->name.' '.$employee->position) }}">
+                                <input type="checkbox" name="user_ids[]" value="{{ $employee->id }}" @checked(in_array((string) $employee->id, $oldUsers, true))>
+                                <span class="avatar">{{ $initials($employee->name) }}</span>
+                                <span class="pick-text"><strong>{{ $employee->name }}</strong><small>{{ $employee->position ?: '-' }}</small></span>
+                                <span class="pick-check" aria-hidden="true"></span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+                @error('user_ids')<div class="error">{{ $message }}</div>@enderror
+            </div>
 
-        <div class="field">
-            <label>Pegawai *</label>
-            <div class="toolbar" style="margin:0">
-                @foreach ($employees as $employee)
-                    <label class="checkbox">
-                        <input type="checkbox" name="user_ids[]" value="{{ $employee->id }}" @checked(in_array((string) $employee->id, old('user_ids', []), true))>
-                        {{ $employee->name }} <small class="muted">({{ \App\Models\User::WORK_TYPES[$employee->work_type] ?? '' }})</small>
-                    </label>
-                @endforeach
-            </div>
-            @error('user_ids')<div class="error">{{ $message }}</div>@enderror
-        </div>
-
-        <div class="toolbar">
-            <div class="field">
-                <label for="fill_from">Dari bulan *</label>
-                <input type="month" id="fill_from" name="from" value="{{ old('from', now()->format('Y-m')) }}" required>
-            </div>
-            <div class="field">
-                <label for="fill_to">Sampai bulan *</label>
-                <input type="month" id="fill_to" name="to" value="{{ old('to', now()->addMonths(11)->format('Y-m')) }}" required>
-                @error('to')<div class="error">{{ $message }}</div>@enderror
-            </div>
-            <div class="field">
-                <label for="fill_shift">Shift *</label>
-                <select id="fill_shift" name="shift_id" required>
-                    @foreach ($shifts as $shift)
-                        <option value="{{ $shift->id }}" @selected((string) old('shift_id') === (string) $shift->id)>{{ $shiftLabel($shift) }}</option>
+            {{-- Langkah 2: periode --}}
+            <div class="card step">
+                <div class="step-head"><span class="step-num">2</span>
+                    <div><h3>Tentukan periode</h3><p class="muted">Paling lama 12 bulan.</p></div></div>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="fill_from">Mulai bulan</label>
+                        <input type="month" id="fill_from" name="from" value="{{ old('from', now()->format('Y-m')) }}" required>
+                    </div>
+                    <div class="field">
+                        <label for="fill_to">Sampai bulan</label>
+                        <input type="month" id="fill_to" name="to" value="{{ old('to', now()->addMonths(2)->format('Y-m')) }}" required>
+                        @error('to')<div class="error">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+                <div class="seg" role="group" aria-label="Lama periode">
+                    <span class="muted">Cepat:</span>
+                    @foreach ([1, 3, 6, 12] as $n)
+                        <button type="button" class="seg-btn" data-months="{{ $n }}">{{ $n }} bulan</button>
                     @endforeach
-                </select>
+                </div>
+            </div>
+
+            {{-- Langkah 3: pola kerja --}}
+            <div class="card step">
+                <div class="step-head"><span class="step-num">3</span>
+                    <div><h3>Pilih shift dan hari kerja</h3><p class="muted">Shift ini dipakai pada hari yang dipilih.</p></div></div>
+                <div class="shift-cards" role="radiogroup" aria-label="Shift">
+                    @foreach ($shifts as $shift)
+                        <label class="shift-card">
+                            <input type="radio" name="shift_id" value="{{ $shift->id }}" @checked($defaultShift === (string) $shift->id)>
+                            <span class="badge {{ $chip($shift->name) }}">{{ $shift->name }}</span>
+                            <strong>{{ substr($shift->start_time, 0, 5) }} – {{ substr($shift->end_time, 0, 5) }}</strong>
+                        </label>
+                    @endforeach
+                </div>
+                <div class="field" style="margin-top:16px">
+                    <label>Hari kerja</label>
+                    <div class="day-pills">
+                        @foreach ($dayNames as $iso => $label)
+                            <label class="day-pill"><input type="checkbox" name="weekdays[]" value="{{ $iso }}" @checked(in_array((string) $iso, $oldDays, true))><span>{{ $label }}</span></label>
+                        @endforeach
+                    </div>
+                    <div class="seg">
+                        <span class="muted">Cepat:</span>
+                        <button type="button" class="seg-btn" data-days="1,2,3,4,5,6">Senin–Sabtu</button>
+                        <button type="button" class="seg-btn" data-days="1,2,3,4,5">Senin–Jumat</button>
+                        <button type="button" class="seg-btn" data-days="1,2,3,4,5,6,7">Setiap hari</button>
+                    </div>
+                    @error('weekdays')<div class="error">{{ $message }}</div>@enderror
+                </div>
+            </div>
+
+            {{-- Langkah 4: pengaturan --}}
+            <div class="card step">
+                <div class="step-head"><span class="step-num">4</span>
+                    <div><h3>Pengaturan tambahan</h3><p class="muted">Bisa dibiarkan seperti semula.</p></div></div>
+                <label class="switch-row">
+                    <span><strong>Hari lain diisi Libur</strong><small>Hari yang tidak dipilih di langkah 3 dicatat sebagai Libur.</small></span>
+                    <input type="checkbox" class="switch" name="other_days_off" value="1" id="opt-off" @checked(old('other_days_off', '1'))>
+                </label>
+                <label class="switch-row">
+                    <span><strong>Ganti jadwal yang sudah ada</strong><small>Jika mati, tanggal yang sudah punya jadwal tidak diubah.</small></span>
+                    <input type="checkbox" class="switch" name="overwrite" value="1" id="opt-overwrite" @checked(old('overwrite'))>
+                </label>
+                <div class="note warn" id="overwrite-warn" hidden>@include('admin.icon', ['name' => 'info'])
+                    <span>Jadwal lama pegawai terpilih pada periode ini akan diganti.</span></div>
             </div>
         </div>
 
-        <div class="field">
-            <label>Hari kerja *</label>
-            <div class="toolbar" style="margin:0">
-                @foreach ($dayNames as $iso => $label)
-                    <label class="checkbox"><input type="checkbox" name="weekdays[]" value="{{ $iso }}" @checked(in_array((string) $iso, old('weekdays', ['1', '2', '3', '4', '5', '6']), true))> {{ $label }}</label>
-                @endforeach
-            </div>
-            @error('weekdays')<div class="error">{{ $message }}</div>@enderror
-        </div>
-
-        <div class="toolbar">
-            <label class="checkbox"><input type="checkbox" name="other_days_off" value="1" @checked(old('other_days_off', '1'))> Hari yang tidak dicentang diisi Libur</label>
-            <label class="checkbox"><input type="checkbox" name="overwrite" value="1" @checked(old('overwrite'))> Timpa jadwal yang sudah ada</label>
-        </div>
-
-        <button type="submit" class="btn">Isi jadwal</button>
+        {{-- Ringkasan --}}
+        <aside class="card wizard-summary">
+            <h3>Ringkasan</h3>
+            <dl>
+                <dt>Pegawai</dt><dd id="sum-people">Belum dipilih</dd>
+                <dt>Periode</dt><dd id="sum-period">-</dd>
+                <dt>Shift</dt><dd id="sum-shift">-</dd>
+                <dt>Hari kerja</dt><dd id="sum-days">-</dd>
+            </dl>
+            <div class="sum-total"><span id="sum-total">0</span><small>jadwal akan dibuat</small></div>
+            <div class="mini-cal" id="mini-cal" aria-hidden="true"></div>
+            <p class="muted mini-legend"><span class="dot work"></span> Masuk <span class="dot off"></span> Libur <span class="dot none"></span> Tidak diubah</p>
+            <div class="error" id="sum-error" hidden></div>
+            <button type="submit" class="btn block" id="fill-submit">Simpan jadwal</button>
+        </aside>
     </form>
+
+    <script>
+        (function () {
+            const form = document.getElementById('fill-form');
+            if (!form) return;
+            const $ = (id) => document.getElementById(id);
+            const users = () => [...form.querySelectorAll('input[name="user_ids[]"]')];
+            const days = () => [...form.querySelectorAll('input[name="weekdays[]"]')];
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const dayNames = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 7: 'Min' };
+            const parse = (v) => { const [y, m] = (v || '').split('-').map(Number); return y && m ? { y, m } : null; };
+            const label = (p) => monthNames[p.m - 1] + ' ' + p.y;
+
+            function update() {
+                const picked = users().filter((u) => u.checked);
+                $('pick-count') && ($('pick-count').textContent = picked.length + ' dipilih');
+                $('sum-people').textContent = picked.length
+                    ? picked.map((u) => u.closest('.pick-item').querySelector('strong').textContent).join(', ')
+                    : 'Belum dipilih';
+
+                const from = parse($('fill_from').value), to = parse($('fill_to').value);
+                let months = 0;
+                if (from && to) months = (to.y - from.y) * 12 + (to.m - from.m) + 1;
+                $('sum-period').textContent = from && to && months > 0 ? label(from) + ' – ' + label(to) + ' (' + months + ' bulan)' : '-';
+
+                const shift = form.querySelector('input[name="shift_id"]:checked');
+                $('sum-shift').textContent = shift ? shift.closest('.shift-card').innerText.replace(/\s+/g, ' ').trim() : '-';
+                const work = days().filter((d) => d.checked).map((d) => Number(d.value));
+                $('sum-days').textContent = work.length ? work.map((d) => dayNames[d]).join(', ') : '-';
+
+                // Hitung jumlah tanggal yang terisi.
+                const fillOff = $('opt-off').checked;
+                let total = 0;
+                if (months > 0 && months <= 12) {
+                    for (let i = 0; i < months; i++) {
+                        const y = from.y + Math.floor((from.m - 1 + i) / 12), m = (from.m - 1 + i) % 12;
+                        const n = new Date(y, m + 1, 0).getDate();
+                        for (let d = 1; d <= n; d++) {
+                            const iso = ((new Date(y, m, d).getDay() + 6) % 7) + 1;
+                            if (work.includes(iso) || fillOff) total++;
+                        }
+                    }
+                }
+                $('sum-total').textContent = (total * picked.length).toLocaleString('id-ID');
+
+                // Contoh bulan pertama.
+                const cal = $('mini-cal');
+                cal.innerHTML = '';
+                if (from) {
+                    const head = document.createElement('div');
+                    head.className = 'mini-title';
+                    head.textContent = 'Contoh: ' + label(from);
+                    cal.appendChild(head);
+                    Object.values(dayNames).forEach((n) => { const h = document.createElement('span'); h.className = 'mini-dow'; h.textContent = n[0]; cal.appendChild(h); });
+                    const first = (new Date(from.y, from.m - 1, 1).getDay() + 6) % 7;
+                    for (let i = 0; i < first; i++) cal.appendChild(document.createElement('span'));
+                    const n = new Date(from.y, from.m, 0).getDate();
+                    for (let d = 1; d <= n; d++) {
+                        const iso = ((new Date(from.y, from.m - 1, d).getDay() + 6) % 7) + 1;
+                        const cell = document.createElement('span');
+                        cell.textContent = d;
+                        cell.className = work.includes(iso) ? 'work' : (fillOff ? 'off' : 'none');
+                        cal.appendChild(cell);
+                    }
+                }
+
+                $('overwrite-warn').hidden = !$('opt-overwrite').checked;
+                form.querySelectorAll('.seg-btn[data-days]').forEach((b) => b.classList.toggle('on', b.dataset.days === work.join(',')));
+                form.querySelectorAll('.seg-btn[data-months]').forEach((b) => b.classList.toggle('on', Number(b.dataset.months) === months));
+            }
+
+            form.addEventListener('input', update);
+            form.addEventListener('change', update);
+            $('pick-all') && $('pick-all').addEventListener('click', () => { users().forEach((u) => { if (!u.closest('.pick-item').hidden) u.checked = true; }); update(); });
+            $('pick-none') && $('pick-none').addEventListener('click', () => { users().forEach((u) => { u.checked = false; }); update(); });
+            $('pick-search') && $('pick-search').addEventListener('input', (e) => {
+                const q = e.target.value.trim().toLowerCase();
+                form.querySelectorAll('.pick-item').forEach((item) => { item.hidden = q !== '' && !item.dataset.search.includes(q); });
+            });
+            form.querySelectorAll('.seg-btn[data-months]').forEach((b) => b.addEventListener('click', () => {
+                const from = parse($('fill_from').value);
+                if (!from) return;
+                const end = new Date(from.y, from.m - 1 + Number(b.dataset.months) - 1, 1);
+                $('fill_to').value = end.getFullYear() + '-' + String(end.getMonth() + 1).padStart(2, '0');
+                update();
+            }));
+            form.querySelectorAll('.seg-btn[data-days]').forEach((b) => b.addEventListener('click', () => {
+                const set = b.dataset.days.split(',');
+                days().forEach((d) => { d.checked = set.includes(d.value); });
+                update();
+            }));
+
+            form.addEventListener('submit', (e) => {
+                const err = $('sum-error');
+                const problems = [];
+                if (!users().some((u) => u.checked)) problems.push('Pilih minimal satu pegawai (langkah 1).');
+                if (!days().some((d) => d.checked)) problems.push('Pilih minimal satu hari kerja (langkah 3).');
+                if ($('sum-period').textContent === '-') problems.push('Periode belum benar (langkah 2).');
+                if (problems.length) { e.preventDefault(); err.textContent = problems.join(' '); err.hidden = false; return; }
+                err.hidden = true;
+                if (!confirm('Simpan ' + $('sum-total').textContent + ' jadwal untuk ' + $('sum-people').textContent + '?')) e.preventDefault();
+            });
+            update();
+        })();
+    </script>
 
     {{-- ===================== Tambah satu jadwal ===================== --}}
     <div class="card" style="margin-top:26px">

@@ -63,6 +63,9 @@ Route::prefix('admin')->group(function () {
         Route::get('/rekap/csv', [RecapController::class, 'csv'])->name('admin.rekap.csv');
         Route::get('/rekap/xlsx', [RecapController::class, 'xlsx'])->name('admin.rekap.xlsx');
         Route::get('/rekap/pdf', [RecapController::class, 'pdf'])->name('admin.rekap.pdf');
+        // Detail jam kerja per pegawai: hanya untuk dilihat dan diunduh, tidak bisa diubah.
+        Route::get('/rekap/pegawai/{user}', [RecapController::class, 'detail'])->name('admin.rekap.detail');
+        Route::get('/rekap/pegawai/{user}/pdf', [RecapController::class, 'detailPdf'])->name('admin.rekap.detail.pdf');
         Route::get('/audit', [AuditController::class, 'index'])->name('admin.audit.index');
         Route::get('/audit/csv', [AuditController::class, 'csv'])->name('admin.audit.csv');
         Route::get('/konfigurasi', [ConfigController::class, 'edit'])->name('admin.konfigurasi.edit');

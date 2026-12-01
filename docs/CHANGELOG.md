@@ -102,3 +102,26 @@ Minggu pengujian fitur dan perbaikan bug.
 
 ### Diubah
 - Akun contoh diganti akun asli pegawai, kata sandi awal dibuat oleh admin.
+
+## [0.4.0] – 1 Desember 2026
+
+### Ditambah
+- Rekap Jam Kerja: laporan dipisah **Non-shift** dan **Shift**, berisi total jam kerja, jam kerja wajib, selisih, dan terlambat (bukan jumlah hari). Laporan Shift berisi jam kerja per shift. Unduh CSV, Excel, PDF.
+- Detail jam kerja per pegawai (jam kerja setiap tanggal) di Admin Web, hanya bisa dilihat, bisa diunduh PDF.
+- Notifikasi jam kerja setelah check-in (jadwal hari ini) dan check-out (lama bekerja); kotak jam kerja di halaman hasil absen.
+- Kotak **Total jam kerja** bulan ini di Beranda dan Riwayat aplikasi.
+- Shift **Tengah Malam** (00.00-07.30). Shift yang melewati tengah malam: check-out keesokan pagi tetap tercatat di tanggal masuk.
+- Notifikasi versi baru aplikasi, tombol **Cek Pembaruan Aplikasi** dan **Unduh Buku Panduan (PDF)** di Profil.
+- Buku panduan pegawai dan admin (PDF bergambar dengan penanda merah), tautan Panduan Admin di menu Admin Web.
+- Petunjuk di layar diperbaiki: langkah sambutan, tombol Kembali, huruf lebih besar, petunjuk di Riwayat, Di Luar Area, dan Tugas Lapangan.
+
+### Diubah
+- Jenis kerja tinggal **Non-shift** (otomatis shift Pagi) dan **Shift** (diatur per bulan). Petugas lapangan dihapus.
+- Tugas Lapangan bisa diajukan semua pegawai; tombol "Saya Sedang Tugas Lapangan" di halaman Di Luar Area dibuat jelas.
+- Kolom Unit dihapus (`docs/database/update_v0.4.0.sql`); Jabatan wajib diisi.
+- Formulir Roster "Isi jadwal sekaligus" menjadi 4 langkah dengan ringkasan dan contoh kalender.
+- Istilah "Alpa" diganti "Tidak masuk kerja".
+
+### Diperbaiki
+- Teks tombol biru di versi web tampil putih (sebelumnya abu-abu gelap).
+- Tombol Menu Admin Web di layar kecil lebih jelas.

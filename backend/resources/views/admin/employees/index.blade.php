@@ -1,7 +1,7 @@
 @extends('admin.layout')
 
 @section('title', 'Data Pegawai')
-@section('subtitle', $users->total().' akun terdaftar · kelola unit, jadwal, dan status akun.')
+@section('subtitle', $users->total().' akun terdaftar · kelola jabatan, jenis kerja, dan status akun.')
 
 @php
     $initials = fn ($name) => collect(explode(' ', $name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
@@ -38,7 +38,7 @@
                         <td>
                             <div class="person">
                                 <span class="avatar">{{ $initials($user->name) }}</span>
-                                <span><strong>{{ $user->name }}</strong><small>{{ $user->position }}{{ $user->unit ? ' · '.$user->unit : '' }}</small><small>{{ $user->email }}</small></span>
+                                <span><strong>{{ $user->name }}</strong><small>{{ $user->position }} · {{ \App\Models\User::WORK_TYPES[$user->work_type] ?? '' }}</small><small>{{ $user->email }}</small></span>
                             </div>
                         </td>
                         <td style="font-size:12.5px">{{ $user->nip }}</td>

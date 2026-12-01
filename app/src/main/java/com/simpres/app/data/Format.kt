@@ -28,6 +28,13 @@ object Format {
     fun monthTitle(value: LocalDate): String = value.format(monthYear).replaceFirstChar { it.uppercase() }
     fun month(value: LocalDate): String = value.toString().substring(0, 7)
 
+    /** 390 -> "6 jam 30 menit", 45 -> "45 menit". */
+    fun duration(minutes: Int): String {
+        val h = minutes / 60
+        val m = minutes % 60
+        return listOfNotNull(if (h > 0) "$h jam" else null, if (m > 0 || h == 0) "$m menit" else null).joinToString(" ")
+    }
+
     fun meters(value: Double?): String = value?.let { "${it.roundToInt()} m" } ?: "-"
 
     fun nowTime(): String = LocalTime.now().format(clock)
@@ -36,7 +43,7 @@ object Format {
         "hadir" -> "Tepat waktu"
         "terlambat" -> "Terlambat"
         "izin" -> "Izin"
-        "alpa" -> "Tidak hadir"
+        "alpa" -> "Tidak masuk kerja"
         else -> status
     }
 

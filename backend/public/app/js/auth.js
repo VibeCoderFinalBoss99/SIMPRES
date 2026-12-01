@@ -179,7 +179,7 @@ defineScreen('config', {
         const u = Session.user;
         if (u) {
             setText(find(view, 'tvUserName'), u.name);
-            setText(find(view, 'tvUserRole'), [u.position, u.unit].filter(Boolean).join(' · '));
+            setText(find(view, 'tvUserRole'), [u.position, workTypeLabel(u)].filter(Boolean).join(' · '));
         }
         const themeValue = find(view, 'tvThemeValue');
         setText(themeValue, ThemeMode.label());

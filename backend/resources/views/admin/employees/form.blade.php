@@ -1,6 +1,8 @@
 @extends('admin.layout')
 
-@php($editing = $user->exists)
+@php
+    $editing = $user->exists;
+@endphp
 
 @section('title', $editing ? 'Ubah pegawai' : 'Tambah pegawai')
 
@@ -26,7 +28,6 @@
                 ['email', 'Email (untuk login)', 'email', true],
                 ['phone', 'Nomor HP', 'text', false],
                 ['position', 'Jabatan', 'text', true],
-                ['unit', 'Unit', 'text', false],
             ] as [$field, $label, $type, $required])
                 <div class="field">
                     <label for="{{ $field }}">{{ $label }}{{ $required ? ' *' : '' }}</label>
@@ -53,23 +54,10 @@
                         <option value="{{ $value }}" @selected(old('work_type', $user->work_type ?? 'non_shift') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <div class="hint">Non-shift dan petugas lapangan memakai shift tetap. Pegawai shift diatur bergantian di Roster.</div>
+                <div class="hint" id="work-type-hint"></div>
                 @error('work_type')<div class="error">{{ $message }}</div>@enderror
             </div>
 
-            <div class="field" id="default-shift-field">
-                <label for="default_shift_id">Shift tetap</label>
-                <select id="default_shift_id" name="default_shift_id" class="{{ $errors->has('default_shift_id') ? 'is-invalid' : '' }}">
-                    <option value="">- tidak ada (atur di Roster) -</option>
-                    @foreach ($shifts as $shift)
-                        <option value="{{ $shift->id }}" @selected((string) old('default_shift_id', $user->default_shift_id) === (string) $shift->id)>
-                            {{ $shift->name }} ({{ substr($shift->start_time, 0, 5) }}-{{ substr($shift->end_time, 0, 5) }})
-                        </option>
-                    @endforeach
-                </select>
-                <div class="hint">Berlaku otomatis setiap Senin-Sabtu, Minggu libur, sampai diubah. Tanggal yang diatur di Roster tetap diutamakan.</div>
-                @error('default_shift_id')<div class="error">{{ $message }}</div>@enderror
-            </div>
 
             <div class="field">
                 <label for="work_location_id">Lokasi kerja</label>
@@ -81,7 +69,7 @@
                         </option>
                     @endforeach
                 </select>
-                <div class="hint">Tempat pegawai ini absen. Untuk petugas lapangan, pilih tempat dinasnya. Lokasi baru ditambah di menu
+                <div class="hint">Tempat pegawai ini absen setiap hari. Lokasi baru ditambah di menu
                     <a href="{{ route('admin.lokasi.edit', ['baru' => 1]) }}">Lokasi Kerja</a>.</div>
                 @error('work_location_id')<div class="error">{{ $message }}</div>@enderror
             </div>
@@ -98,17 +86,22 @@
         <button type="submit" class="btn">Simpan</button>
     </form>
 
+    @php
+        $pagi = \App\Models\Shift::find(\App\Models\Shift::morningId());
+        $nonShiftHint = 'Non-shift: jam kerja selalu shift Pagi'
+            .($pagi ? ' ('.substr($pagi->start_time, 0, 5).'-'.substr($pagi->end_time, 0, 5).')' : '')
+            .' setiap Senin-Sabtu. Tidak perlu diatur di Roster.';
+    @endphp
     <script>
-        // Pegawai shift tidak memakai shift tetap; jadwalnya diatur di Roster.
+        // Penjelasan singkat jenis kerja yang dipilih.
         (function () {
             const type = document.getElementById('work_type');
-            const field = document.getElementById('default-shift-field');
-            const select = document.getElementById('default_shift_id');
-            const sync = () => {
-                const isShift = type.value === 'shift';
-                field.style.display = isShift ? 'none' : '';
-                if (isShift) select.value = '';
+            const hint = document.getElementById('work-type-hint');
+            const text = {
+                non_shift: @json($nonShiftHint),
+                shift: 'Shift: jadwal diatur per bulan di menu Roster (bisa berbeda setiap bulan).',
             };
+            const sync = () => { hint.textContent = text[type.value] || ''; };
             type.addEventListener('change', sync);
             sync();
         })();

@@ -119,40 +119,7 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
         updateChecked = true
         launch {
             val release = com.simpres.app.data.Updater.latest() ?: return@launch
-            if (!com.simpres.app.data.Updater.isNewer(release.version) || !isAdded) return@launch
-            // Catatan rilis GitHub ditulis dengan Markdown; tanda #, ** dan - dibuang supaya mudah dibaca.
-            val notes = release.notes.lines().map { it.replace("**", "").trim().trimStart('#', '*', '-', ' ') }
-                .filter { it.isNotBlank() }.joinToString("\n").let { if (it.length > 500) it.take(500) + "…" else it }
-            AlertDialog.Builder(requireContext())
-                .setTitle(R.string.update_title)
-                .setMessage(getString(R.string.update_body, release.version, com.simpres.app.BuildConfig.VERSION_NAME) +
-                    if (notes.isBlank()) "" else "\n\n$notes")
-                .setNegativeButton(R.string.update_later, null)
-                .setPositiveButton(R.string.update_download) { _, _ -> downloadUpdate(release) }
-                .show()
-        }
-    }
-
-    /** Unduhan tampil dengan persen; selesai unduh langsung membuka pemasang Android. */
-    private fun downloadUpdate(release: com.simpres.app.data.Updater.Release) {
-        val ctx = requireContext().applicationContext
-        val id = com.simpres.app.data.Updater.download(ctx, release)
-        val dialog = AlertDialog.Builder(requireContext())
-            .setTitle(R.string.update_title)
-            .setMessage(getString(R.string.update_downloading, 0))
-            .setNegativeButton(R.string.update_hide, null)
-            .show()
-        launch {
-            while (true) {
-                val p = com.simpres.app.data.Updater.progress(ctx, id)
-                if (p == -1) { dialog.dismiss(); alert(getString(R.string.update_failed)); updateChecked = false; return@launch }
-                if (p == 100) break
-                dialog.setMessage(getString(R.string.update_downloading, p))
-                kotlinx.coroutines.delay(500)
-            }
-            dialog.dismiss()
-            toast(getString(R.string.update_install_hint))
-            com.simpres.app.data.Updater.install(ctx, release.version)
+            if (com.simpres.app.data.Updater.isNewer(release.version)) com.simpres.app.ui.UpdatePrompt.offer(this@HomeFragment, release)
         }
     }
 
@@ -172,7 +139,6 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
         info.removeAllViews()
         listOf(
             Triple(R.drawable.ic_person, "JABATAN", user.position ?: "-"),
-            Triple(R.drawable.ic_home, "UNIT KERJA", user.unit ?: "-"),
             Triple(R.drawable.ic_file, "NIP", user.nip),
             Triple(R.drawable.ic_clock, "JENIS KERJA", user.workTypeLabel()),
             Triple(R.drawable.ic_location, "LOKASI KERJA", user.workLocation?.name ?: "Belum diatur"),
@@ -219,11 +185,17 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
             .mapNotNull { historyMark(it, data, today) }.toList()
         val row = view.findViewById<LinearLayout>(R.id.recapRow)
         row.removeAllViews()
+        // Jam kerja bulan ini diutamakan: kotak besar di atas jumlah hari.
+        val parent = row.parent as LinearLayout
+        parent.findViewWithTag<View>("hours")?.let { parent.removeView(it) }
+        val holder = LinearLayout(requireContext()).apply { tag = "hours"; orientation = LinearLayout.VERTICAL }
+        parent.addView(holder, parent.indexOfChild(row))
+        holder.addHoursBanner(data.workMinutes(), data.requiredMinutes(today), Format.monthTitle(month))
         listOf(
             Triple("Hadir", marks.count { it == Marks.HADIR || it == Marks.TERLAMBAT || it == Marks.LAPANGAN }, Marks.HADIR),
             Triple("Terlambat", marks.count { it == Marks.TERLAMBAT }, Marks.TERLAMBAT),
             Triple("Izin/Cuti", marks.count { it == Marks.CUTI }, Marks.CUTI),
-            Triple("Alpa", marks.count { it == Marks.ALPA }, Marks.ALPA),
+            Triple("Tidak masuk", marks.count { it == Marks.ALPA }, Marks.ALPA),
         ).forEachIndexed { i, (label, count, mark) -> row.addRecapBox(label, count, mark, i > 0) }
     }
 
@@ -320,12 +292,13 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
     private fun showGuide(view: View) = view.post {
         if (!isAdded) return@post
         CoachMarks.showOnce(requireActivity(), "home", listOf(
+            GuideStep(null, R.string.guide_welcome_title, R.string.guide_welcome_body),
             GuideStep(view.findViewById(R.id.gridToday), R.string.guide_today_title, R.string.guide_today_body),
             GuideStep(view.findViewById(R.id.swipeCheckOut), R.string.guide_checkout_title, R.string.guide_checkout_body),
             GuideStep(view.findViewById(R.id.quickActions), R.string.guide_quick_title, R.string.guide_quick_body),
             GuideStep(view.findViewById(R.id.btnBell), R.string.guide_bell_title, R.string.guide_bell_body),
             GuideStep(view.findViewById(R.id.navProfile), R.string.guide_menu_title, R.string.guide_menu_body),
-        ).filter { it.target.isShown }) // tombol geser disembunyikan setelah check-out
+        ).filter { it.target?.isShown != false }) // tombol geser disembunyikan setelah check-out
     }
 }
 
@@ -483,7 +456,7 @@ class ProfileFragment : BaseFragment(R.layout.fragment_profile) {
             view.findViewById<TextView>(R.id.tvPosition).text = u.position ?: "-"
             view.findViewById<TextView>(R.id.tvRole).text = if (u.role == "admin") "Admin" else "Pegawai"
             view.findViewById<TextView>(R.id.tvNip).text = u.nip
-            view.findViewById<TextView>(R.id.tvUnit).text = u.unit ?: "-"
+            view.findViewById<TextView>(R.id.tvWorkType).text = u.workTypeLabel()
             view.findViewById<TextView>(R.id.tvDevice).text = android.os.Build.MODEL
         }
         view.onClick(R.id.rowPermission) { go(R.id.privacyFragment) }
@@ -495,6 +468,25 @@ class ProfileFragment : BaseFragment(R.layout.fragment_profile) {
             CoachMarks.reset(requireContext())
             backTo(R.id.homeFragment)
         }
+        view.findViewById<TextView>(R.id.tvVersion).text = getString(R.string.help_version, com.simpres.app.BuildConfig.VERSION_NAME)
+        view.onClick(R.id.btnCheckUpdate) { com.simpres.app.ui.UpdatePrompt.checkNow(this) }
+        view.onClick(R.id.btnGuidePdf) { downloadGuide() }
+    }
+
+    /** Buku panduan PDF dari server (folder public/panduan), diunduh ke folder Download HP. */
+    private fun downloadGuide() {
+        val url = com.simpres.app.BuildConfig.API_URL.removeSuffix("/").removeSuffix("/api") + "/panduan/panduan-pegawai-simpres.pdf"
+        runCatching {
+            val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
+                .setTitle("Panduan Pegawai SIMPRES")
+                .setDescription("Buku panduan penggunaan aplikasi")
+                .setMimeType("application/pdf")
+                .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "Panduan-Pegawai-SIMPRES.pdf")
+            requireContext().getSystemService(android.app.DownloadManager::class.java).enqueue(request)
+        }.onSuccess { alert(getString(R.string.help_guide_downloading)) }
+            // Jika DownloadManager tidak bisa dipakai, buka lewat browser.
+            .onFailure { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
     }
 
     private fun showLogoutDialog() {

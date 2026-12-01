@@ -52,6 +52,8 @@ object AttendanceFlow {
     var kind = CHECK_IN
     var attendance: Attendance? = null
     var message: String? = null
+    /** Jam kerja hari ini dari server, misalnya "Hari ini Anda bekerja 6 jam 12 menit." */
+    var workInfo: String? = null
     var distanceM: Double? = null
     var accuracyM: Double? = null
     var location: Location? = null
@@ -212,6 +214,12 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
             is ApiResult.Ok -> {
                 AttendanceFlow.attendance = result.value.data
                 AttendanceFlow.message = result.value.message
+                AttendanceFlow.workInfo = result.value.workInfo
+                // Notifikasi HP berisi jam kerja hari ini, supaya tetap bisa dilihat setelah aplikasi ditutup.
+                result.value.workInfo?.let {
+                    com.simpres.app.data.Notifier.showAttendance(requireContext().applicationContext,
+                        getString(if (kind == AttendanceFlow.CHECK_OUT) R.string.notif_checkout_title else R.string.notif_checkin_title), it)
+                }
                 replace(if (kind == AttendanceFlow.CHECK_OUT) R.id.checkOutSuccessFragment else R.id.checkInSuccessFragment)
             }
             is ApiResult.Failed -> {
@@ -292,10 +300,15 @@ class OutsideRadiusFragment : BaseFragment(R.layout.fragment_outside_radius) {
         val again = { replace(R.id.checkInFragment, bundleOf(AttendanceFlow.ARG_KIND to AttendanceFlow.kind)) }
         view.onClick(R.id.btnRefresh) { again() }
         view.onClick(R.id.btnLocate) { again() }
-        // Tugas Lapangan hanya untuk pegawai yang ditetapkan admin sebagai petugas lapangan (Data Pegawai > Jenis kerja).
-        view.findViewById<View>(R.id.rowFieldDuty).visibility =
-            if (Session.user?.workType == "petugas_lapangan") View.VISIBLE else View.GONE
+        // Tugas Lapangan bisa diajukan semua pegawai (shift maupun non-shift).
         view.onClick(R.id.rowFieldDuty) { go(R.id.fieldDutyFragment) }
+        view.post {
+            if (!isAdded) return@post
+            com.simpres.app.ui.CoachMarks.showOnce(requireActivity(), "outside", listOf(
+                com.simpres.app.ui.GuideStep(view.findViewById(R.id.rowFieldDuty), R.string.guide_outside_title, R.string.guide_outside_body),
+                com.simpres.app.ui.GuideStep(view.findViewById(R.id.btnRefresh), R.string.guide_retry_title, R.string.guide_retry_body),
+            ))
+        }
     }
 }
 
@@ -326,6 +339,10 @@ private fun fillResult(view: View, checkOut: Boolean) {
         setTextColor(androidx.core.content.ContextCompat.getColor(context, if (warn) R.color.warn else R.color.success))
     }
     AttendanceFlow.message?.let { view.findViewById<TextView>(R.id.tvSubtitle).text = it }
+    val workInfo = AttendanceFlow.workInfo
+        ?: if (checkOut) a.workMinutes?.let { "Hari ini Anda bekerja ${Format.duration(it)}." } else null
+    view.findViewById<View>(R.id.cardWorkInfo).visibility = if (workInfo == null) View.GONE else View.VISIBLE
+    view.findViewById<TextView>(R.id.tvWorkInfo).text = workInfo
 }
 
 class CheckInSuccessFragment : BaseFragment(R.layout.fragment_checkin_success) {
@@ -385,6 +402,14 @@ class FieldDutyFragment : BaseFragment(R.layout.fragment_field_duty) {
     }
 
     override fun onReady(view: View) {
+        view.post {
+            if (!isAdded) return@post
+            com.simpres.app.ui.CoachMarks.showOnce(requireActivity(), "field_duty", listOf(
+                com.simpres.app.ui.GuideStep(view.findViewById(R.id.tvDutyType), R.string.guide_duty_place_title, R.string.guide_duty_place_body),
+                com.simpres.app.ui.GuideStep(view.findViewById(R.id.boxPhoto), R.string.guide_duty_photo_title, R.string.guide_duty_photo_body),
+                com.simpres.app.ui.GuideStep(view.findViewById(R.id.btnSubmit), R.string.guide_duty_send_title, R.string.guide_duty_send_body),
+            ))
+        }
         val place = view.findViewById<TextView>(R.id.tvDutyType)
         val letter = view.findViewById<EditText>(R.id.etLetterNo)
         val reason = view.findViewById<EditText>(R.id.etReason)

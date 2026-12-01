@@ -43,17 +43,15 @@ data class User(
     val email: String,
     val phone: String?,
     val position: String?,
-    val unit: String?,
     val role: String,
     @SerializedName("work_location") val workLocation: WorkLocation?,
-    /** non_shift, shift, atau petugas_lapangan (diatur admin). */
+    /** non_shift atau shift (diatur admin). */
     @SerializedName("work_type") val workType: String? = null,
     /** Nama shift tetap, misalnya Pagi (null untuk pegawai shift). */
     @SerializedName("default_shift") val defaultShift: String? = null,
 ) {
     fun workTypeLabel(): String = when (workType) {
-        "shift" -> "Shift (jadwal dari roster)"
-        "petugas_lapangan" -> "Petugas lapangan" + (defaultShift?.let { " · $it" } ?: "")
+        "shift" -> "Shift (jadwal per bulan)"
         "non_shift" -> "Non-shift" + (defaultShift?.let { " · $it" } ?: "")
         else -> "-"
     }
@@ -145,6 +143,8 @@ data class FieldDutyItem(
 )
 
 data class DataResponse<T>(val message: String?, val data: T)
+/** Balasan check-in/check-out: [workInfo] berisi jam kerja hari ini, ditampilkan sebagai notifikasi. */
+data class AttendanceResponse(val message: String?, @SerializedName("work_info") val workInfo: String?, val data: Attendance)
 data class ListResponse<T>(val data: List<T>, @SerializedName("unread_count") val unreadCount: Int?)
 
 data class LocationBody(
@@ -171,8 +171,8 @@ interface SimpresApi {
     @GET("me") suspend fun me(): UserResponse
 
     @GET("attendance/today") suspend fun today(): DataResponse<Today>
-    @POST("attendance/check-in") suspend fun checkIn(@Body body: LocationBody): DataResponse<Attendance>
-    @POST("attendance/check-out") suspend fun checkOut(@Body body: LocationBody): DataResponse<Attendance>
+    @POST("attendance/check-in") suspend fun checkIn(@Body body: LocationBody): AttendanceResponse
+    @POST("attendance/check-out") suspend fun checkOut(@Body body: LocationBody): AttendanceResponse
     @GET("attendance") suspend fun history(@Query("month") month: String): ListResponse<Attendance>
 
     @GET("schedules") suspend fun schedules(@Query("month") month: String): ListResponse<Schedule>

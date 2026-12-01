@@ -49,7 +49,7 @@ class ScheduleController extends Controller
             'employees' => $employees,
             'selected' => $selected,
             'schedules' => $schedules,
-            'shifts' => Shift::orderBy('start_time')->get(),
+            'shifts' => Shift::ordered(),
         ]);
     }
 

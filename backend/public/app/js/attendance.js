@@ -1,7 +1,7 @@
 /* Check-in/check-out, peta, hasil absensi, tugas lapangan (AttendanceScreens.kt dan OsmMap.kt). */
 'use strict';
 
-const AttendanceFlow = { kind: 'check-in', attendance: null, message: null, distanceM: null, accuracyM: null, location: null };
+const AttendanceFlow = { kind: 'check-in', attendance: null, message: null, workInfo: null, distanceM: null, accuracyM: null, location: null };
 
 // ------------------------------------------------------------------ peta OpenStreetMap (OsmMap.kt)
 const OsmMap = {
@@ -234,6 +234,7 @@ async function locateAndSend(view, ctx) {
     if (r.ok) {
         AttendanceFlow.attendance = r.value.data;
         AttendanceFlow.message = r.value.message;
+        AttendanceFlow.workInfo = r.value.work_info || null;
         replace(ctx.kind === 'check-out' ? 'checkOutSuccess' : 'checkInSuccess');
     } else if (r.offline) {
         Outbox.add({ kind: ctx.kind, body: { ...body, source: 'offline' }, savedAt: new Date().toTimeString().slice(0, 8) });
@@ -290,9 +291,12 @@ defineScreen('outsideRadius', {
         const again = () => replace('checkIn', { kind: AttendanceFlow.kind });
         onClick(view, 'btnRefresh', again);
         onClick(view, 'btnLocate', again);
-        // Tugas Lapangan hanya untuk pegawai yang ditetapkan admin sebagai petugas lapangan.
-        show(find(view, 'rowFieldDuty'), Session.user?.work_type === 'petugas_lapangan');
+        // Tugas Lapangan bisa diajukan semua pegawai (shift maupun non-shift).
         onClick(view, 'rowFieldDuty', () => go('fieldDuty'));
+        later(ctx, 300, () => CoachMarks.showOnce('outside', [
+            { target: find(view, 'rowFieldDuty'), title: 'guide_outside_title', body: 'guide_outside_body' },
+            { target: find(view, 'btnRefresh'), title: 'guide_retry_title', body: 'guide_retry_body' },
+        ]));
     },
 });
 
@@ -309,6 +313,10 @@ function fillResult(view, checkOut) {
     setText(tv, note);
     setColor(tv, warn ? 'warn' : 'success');
     if (AttendanceFlow.message) setText(find(view, 'tvSubtitle'), AttendanceFlow.message);
+    // Jam kerja hari ini (check-in: sesuai jadwal; check-out: lama bekerja).
+    const info = AttendanceFlow.workInfo || (checkOut && a.work_minutes != null ? `Hari ini Anda bekerja ${Format.duration(a.work_minutes)}.` : null);
+    show(find(view, 'cardWorkInfo'), !!info);
+    setText(find(view, 'tvWorkInfo'), info || '');
 }
 
 ['checkInSuccess', 'checkOutSuccess'].forEach(name => defineScreen(name, {
@@ -341,6 +349,11 @@ window.addEventListener('online', () => { if (Session.isLoggedIn && Outbox.all()
 defineScreen('fieldDuty', {
     layout: 'fragment_field_duty',
     onReady(view, args, ctx) {
+        later(ctx, 300, () => CoachMarks.showOnce('field_duty', [
+            { target: find(view, 'tvDutyType'), title: 'guide_duty_place_title', body: 'guide_duty_place_body' },
+            { target: find(view, 'boxPhoto'), title: 'guide_duty_photo_title', body: 'guide_duty_photo_body' },
+            { target: find(view, 'btnSubmit'), title: 'guide_duty_send_title', body: 'guide_duty_send_body' },
+        ]));
         const place = find(view, 'tvDutyType');
         const letter = find(view, 'etLetterNo');
         const reason = find(view, 'etReason');

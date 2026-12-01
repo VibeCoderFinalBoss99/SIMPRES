@@ -6,6 +6,8 @@
 'use strict';
 
 const API_URL = new URL('../api/', location.href).href;
+/** Versi tampilan web (sama dengan versi aplikasi Android). */
+const WEB_VERSION = '0.4.0';
 
 // ------------------------------------------------------------------ teks dan ikon dari res Android
 /** getString(R.string.x, a, b) dengan format %1$s / %d / %s seperti Android. */
@@ -126,6 +128,8 @@ function parseDate(s) { const [y, m, d] = s.slice(0, 10).split('-').map(Number);
 function isoDate(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
 
 const Format = {
+    /** 390 -> "6 jam 30 menit", 45 -> "45 menit". */
+    duration(minutes) { const h = Math.floor(minutes / 60), m = minutes % 60; return [h ? h + ' jam' : '', m || !h ? m + ' menit' : ''].filter(Boolean).join(' '); },
     time(v) { const m = /(\d{2}):(\d{2})/.exec((v || '').slice(11)); return m ? `${m[1]}.${m[2]}` : '--.--'; },
     clock(v) { const m = /^(\d{2}):(\d{2})/.exec(v || ''); return m ? `${m[1]}.${m[2]}` : '--.--'; },
     day(v) { const d = parseDate(v); return `${ID_DAYS_SHORT[d.getDay()]}, ${d.getDate()} ${ID_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`; },
@@ -134,7 +138,7 @@ const Format = {
     month(d) { return isoDate(d).slice(0, 7); },
     meters(v) { return v === null || v === undefined ? '-' : `${Math.round(v)} m`; },
     nowTime() { const d = new Date(); return `${pad2(d.getHours())}.${pad2(d.getMinutes())}`; },
-    attendanceStatus(s) { return { hadir: 'Tepat waktu', terlambat: 'Terlambat', izin: 'Izin', alpa: 'Tidak hadir' }[s] || s; },
+    attendanceStatus(s) { return { hadir: 'Tepat waktu', terlambat: 'Terlambat', izin: 'Izin', alpa: 'Tidak masuk kerja' }[s] || s; },
     leaveType(t) { return { izin_keluar: 'Izin keluar jam kerja', sakit: 'Izin sakit', cuti: 'Cuti' }[t] || 'Izin lainnya'; },
     submissionStatus(s) { return { menunggu: 'Menunggu Konfirmasi', diterima: 'Diterima', ditolak: 'Ditolak' }[s] || s; },
     initials(name) { return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join(''); },
@@ -142,7 +146,7 @@ const Format = {
 
 function workTypeLabel(u) {
     const shift = u.default_shift ? ' · ' + u.default_shift : '';
-    return { shift: 'Shift (jadwal dari roster)', petugas_lapangan: 'Petugas lapangan' + shift, non_shift: 'Non-shift' + shift }[u.work_type] || '-';
+    return { shift: 'Shift (jadwal per bulan)', non_shift: 'Non-shift' + shift }[u.work_type] || '-';
 }
 
 // ------------------------------------------------------------------ tampilan (pengganti View)

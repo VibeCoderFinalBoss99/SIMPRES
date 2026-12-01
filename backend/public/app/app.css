@@ -37,8 +37,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .tv { white-space: pre-wrap; overflow-wrap: break-word; min-width: 0; }
 .tv .txt { min-width: 0; }
 .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:where(.btn) { border: 0; background: none; }
-.btn { font: inherit; color: inherit; cursor: pointer; display: flex;
+/* Warna dan huruf bawaan dibuat lemah (:where) supaya warna gaya tombol (putih di tombol biru) tidak tertimpa. */
+:where(.btn) { border: 0; background: none; font: inherit; color: inherit; }
+.btn { cursor: pointer; display: flex;
     align-items: center; justify-content: center; text-align: center; }
 .btn:active, [data-click]:active { filter: brightness(.94); }
 .btn:disabled { opacity: .6; cursor: default; }

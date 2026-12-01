@@ -30,6 +30,7 @@ defineScreen('home', {
         loadUnread(view, ctx);
         enablePullRefresh(find(view, 'homeScroll'), () => { showQueue(view); return Promise.all([loadToday(view, ctx), loadRecap(view, ctx), loadUnread(view, ctx)]); });
         later(ctx, 300, () => CoachMarks.showOnce('home', [
+            { target: null, title: 'guide_welcome_title', body: 'guide_welcome_body' },
             { target: find(view, 'gridToday'), title: 'guide_today_title', body: 'guide_today_body' },
             { target: find(view, 'swipeCheckOut'), title: 'guide_checkout_title', body: 'guide_checkout_body' },
             { target: find(view, 'quickActions'), title: 'guide_quick_title', body: 'guide_quick_body' },
@@ -51,7 +52,6 @@ function showUser(view) {
     info.innerHTML = '';
     [
         ['ic_person', 'JABATAN', user.position || '-'],
-        ['ic_home', 'UNIT KERJA', user.unit || '-'],
         ['ic_file', 'NIP', user.nip],
         ['ic_clock', 'JENIS KERJA', workTypeLabel(user)],
         ['ic_location', 'LOKASI KERJA', user.work_location?.name || 'Belum diatur'],
@@ -104,11 +104,17 @@ async function loadRecap(view, ctx) {
     const marks = daysOfMonth(month).filter(d => d <= today).map(d => historyMark(d, data, today)).filter(Boolean);
     const box = find(view, 'recapRow');
     box.innerHTML = '';
+    // Jam kerja bulan ini diutamakan: kotak besar di atas jumlah hari.
+    box.parentNode.querySelector('[data-hours]')?.remove();
+    const { worked, required } = monthHours(data, today);
+    const banner = hoursBanner(worked, required, Format.monthTitle(month));
+    banner.dataset.hours = '1';
+    box.parentNode.insertBefore(banner, box);
     [
         ['Hadir', marks.filter(m => m === Marks.HADIR || m === Marks.TERLAMBAT || m === Marks.LAPANGAN).length, Marks.HADIR],
         ['Terlambat', marks.filter(m => m === Marks.TERLAMBAT).length, Marks.TERLAMBAT],
         ['Izin/Cuti', marks.filter(m => m === Marks.CUTI).length, Marks.CUTI],
-        ['Alpa', marks.filter(m => m === Marks.ALPA).length, Marks.ALPA],
+        ['Tidak masuk', marks.filter(m => m === Marks.ALPA).length, Marks.ALPA],
     ].forEach(([label, count, mark], i) => {
         const c = col(`flex:1 1 0;align-items:center;justify-content:center;border-radius:14px;padding:12px 0;background:var(--${mark.fill});${i > 0 ? 'margin-left:8px' : ''}`);
         c.append(textView('T_Headline', String(count), mark.text), textView('T_Small', label, mark.text));
@@ -187,6 +193,10 @@ const shiftText = s => (s?.shift ? `${s.shift.name} · ${Format.clock(s.shift.st
 defineScreen('history', {
     layout: 'fragment_history',
     onReady(view, args, ctx) {
+        later(ctx, 500, () => CoachMarks.showOnce('history', [
+            { target: find(view, 'calendarHost'), title: 'guide_history_calendar_title', body: 'guide_history_calendar_body' },
+            { target: find(view, 'tabs'), title: 'guide_history_tabs_title', body: 'guide_history_tabs_body' },
+        ]));
         bindBottomNav(view, 'history');
         ctx.tab = 'tabAll';
         ctx.month = monthStart(new Date());
@@ -230,11 +240,13 @@ async function loadHistory(view, ctx) {
             ['Hadir', counted.filter(m => m === Marks.HADIR || m === Marks.TERLAMBAT || m === Marks.LAPANGAN).length],
             ['Terlambat', counted.filter(m => m === Marks.TERLAMBAT).length],
             ['Cuti/izin', counted.filter(m => m === Marks.CUTI).length],
-            ['Alpa', counted.filter(m => m === Marks.ALPA).length],
+            ['Tidak masuk', counted.filter(m => m === Marks.ALPA).length],
         ]);
     if (data.offline) { addMessage(list, S('msg_offline_list')); return; }
+    const { worked, required } = monthHours(data, today);
+    list.appendChild(hoursBanner(worked, required, Format.monthTitle(month)));
     days.slice().reverse().forEach(d => addHistoryCard(list, ctx, d, marks[isoDate(d)], data, today));
-    if (!list.children.length) addMessage(list, S('msg_empty'));
+    if (list.children.length <= 1) addMessage(list, S('msg_empty'));
 }
 
 function addHistoryCard(list, ctx, d, mark, data, today) {
@@ -263,8 +275,8 @@ function addHistoryCard(list, ctx, d, mark, data, today) {
         chips.push(['Disetujui', Tone.PRIMARY]);
         note = leave?.reason || null;
     } else if (mark === Marks.ALPA) {
-        title = 'Tidak hadir';
-        chips.push(['Alpa', Tone.DANGER]);
+        title = 'Tidak masuk kerja';
+        chips.push(['Tidak masuk kerja', Tone.DANGER]);
     } else if (mark === Marks.LIBUR) {
         title = s?.holiday || 'Libur';
         chips.push(['Libur nasional', Tone.DANGER]);
@@ -453,7 +465,7 @@ defineScreen('profile', {
             setText(find(view, 'tvPosition'), u.position || '-');
             setText(find(view, 'tvRole'), u.role === 'admin' ? 'Admin' : 'Pegawai');
             setText(find(view, 'tvNip'), u.nip);
-            setText(find(view, 'tvUnit'), u.unit || '-');
+            setText(find(view, 'tvWorkType'), workTypeLabel(u));
             setText(find(view, 'tvDevice'), deviceName());
         }
         onClick(view, 'rowPermission', () => go('privacy'));
@@ -462,8 +474,27 @@ defineScreen('profile', {
         onClick(view, 'rowAbout', () => go('about'));
         onClick(view, 'btnLogout', showLogoutDialog);
         onClick(view, 'tvShowGuide', () => { CoachMarks.reset(); backTo('home'); });
+        setText(find(view, 'tvVersion'), S('help_version', 'web ' + WEB_VERSION));
+        // Buku panduan PDF dibuka di tab baru (bisa disimpan atau dibagikan dari sana).
+        onClick(view, 'btnGuidePdf', () => window.open(new URL('../panduan/panduan-pegawai-simpres.pdf', location.href).href, '_blank'));
+        onClick(view, 'btnCheckUpdate', checkWebUpdate);
     },
 });
+
+/** Versi web selalu mengikuti server; tombol ini memuat ulang tampilan terbaru jika ada. */
+async function checkWebUpdate() {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+    if (!navigator.onLine) return alertDialog(S('help_check_failed'));
+    if (reg) {
+        await reg.update().catch(() => {});
+        if (reg.installing || reg.waiting) {
+            alertDialog('Versi baru ditemukan. Halaman akan dimuat ulang.');
+            setTimeout(() => location.reload(), 1200);
+            return;
+        }
+    }
+    alertDialog(S('help_up_to_date', 'web ' + WEB_VERSION));
+}
 
 function deviceName() {
     const ua = navigator.userAgent;

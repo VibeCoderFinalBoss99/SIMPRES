@@ -29,10 +29,44 @@ class AttendanceValidator
 
     private const EARTH_RADIUS_M = 6371000;
 
+    /**
+     * Tanggal kerja yang sedang berjalan untuk pegawai ini.
+     * - Shift yang melewati tengah malam (misalnya Malam 21.00-07.00): sampai jam pulang + 4 jam keesokan harinya
+     *   absensi masih memakai tanggal masuknya, supaya check-out tidak dianggap "belum check-in".
+     * - Shift yang mulai tengah malam (misalnya Tengah Malam 00.00): check-in yang dibuka sebelum pukul 00.00
+     *   sudah memakai tanggal besok, sesuai jadwalnya.
+     */
+    public function workDate(User $user, ?CarbonInterface $at = null): string
+    {
+        $at ??= now();
+        $today = $at->copy()->startOfDay();
+
+        $yesterday = $today->copy()->subDay();
+        $open = Attendance::where('user_id', $user->id)->whereDate('date', $yesterday->toDateString())
+            ->whereNotNull('check_in_at')->whereNull('check_out_at')->first();
+        $shift = $open ? $this->scheduleFor($user, $yesterday->toDateString())?->shift : null;
+        if ($shift && $shift->end_time <= $shift->start_time
+            && $at->lessThan($today->copy()->setTimeFromTimeString($shift->end_time)->addHours(4))) {
+            return $yesterday->toDateString();
+        }
+
+        $tomorrow = $today->copy()->addDay();
+        $next = $this->scheduleFor($user, $tomorrow->toDateString());
+        if ($next?->shift && ! $next->is_day_off) {
+            $opens = $tomorrow->copy()->setTimeFromTimeString($next->shift->start_time)
+                ->subMinutes((int) (Settings::get('checkin_open_before_min') ?? 60));
+            if ($at->greaterThanOrEqualTo($opens)) {
+                return $tomorrow->toDateString();
+            }
+        }
+
+        return $today->toDateString();
+    }
+
     public function checkIn(User $user, float $lat, float $lng, float $accuracy, bool $isMock, ?CarbonInterface $at = null, bool $isEmulator = false): array
     {
         $at ??= now();
-        $date = $at->toDateString();
+        $date = $this->workDate($user, $at);
         $location = $this->activeLocation($user);
         $distance = $location ? $this->distanceToLocation($location, $lat, $lng) : null;
 
@@ -67,6 +101,7 @@ class AttendanceValidator
             'status' => $status,
             'late_minutes' => $lateMinutes,
             'schedule_id' => $schedule?->id,
+            'date' => $date,
             'attendance' => null,
         ];
     }
@@ -77,7 +112,7 @@ class AttendanceValidator
         $location = $this->activeLocation($user);
         $distance = $location ? $this->distanceToLocation($location, $lat, $lng) : null;
 
-        $attendance = Attendance::where('user_id', $user->id)->whereDate('date', $at->toDateString())->first();
+        $attendance = Attendance::where('user_id', $user->id)->whereDate('date', $this->workDate($user, $at))->first();
 
         if (! $attendance || ! $attendance->check_in_at) {
             return $this->reject('Anda belum check-in hari ini.', $distance);
@@ -116,7 +151,7 @@ class AttendanceValidator
             return ['hadir', 0];
         }
 
-        $start = $checkInAt->copy()->setTimeFromTimeString($shift->start_time);
+        $start = $this->shiftStart($schedule, $checkInAt);
         $limit = $start->copy()->addMinutes($shift->late_tolerance_min);
 
         if ($checkInAt->lessThanOrEqualTo($limit)) {
@@ -137,7 +172,7 @@ class AttendanceValidator
             return null;
         }
 
-        $start = $at->copy()->setTimeFromTimeString($shift->start_time);
+        $start = $this->shiftStart($schedule, $at);
         $open = $start->copy()->subMinutes((int) (Settings::get('checkin_open_before_min') ?? 60));
         if ($at->greaterThanOrEqualTo($open)) {
             return null;
@@ -145,6 +180,14 @@ class AttendanceValidator
 
         return 'Absen gagal: belum masuk jam kerja. Check-in shift '.$shift->name.' dibuka pukul '
             .$open->format('H.i').' WITA (jam masuk '.$start->format('H.i').').';
+    }
+
+    /** Jam masuk shift pada tanggal jadwalnya (shift Tengah Malam bisa dibuka sebelum pergantian hari). */
+    private function shiftStart(Schedule $schedule, CarbonInterface $fallback): CarbonInterface
+    {
+        $day = $schedule->date ? $fallback->copy()->setDateFrom(\Illuminate\Support\Carbon::parse($schedule->date)) : $fallback->copy();
+
+        return $day->setTimeFromTimeString($schedule->shift->start_time);
     }
 
     /**

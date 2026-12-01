@@ -25,7 +25,6 @@ class User extends Authenticatable
         'password',
         'phone',
         'position',
-        'unit',
         'role',
         'work_type',
         'default_shift_id',
@@ -53,7 +52,6 @@ class User extends Authenticatable
     public const WORK_TYPES = [
         'non_shift' => 'Non-shift',
         'shift' => 'Shift',
-        'petugas_lapangan' => 'Petugas lapangan',
     ];
 
     public function schedules(): HasMany

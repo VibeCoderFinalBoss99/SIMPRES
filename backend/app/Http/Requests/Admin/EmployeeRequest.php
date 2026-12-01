@@ -24,15 +24,10 @@ class EmployeeRequest extends FormRequest
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8'],
             'phone' => ['nullable', 'string', 'max:20'],
             'position' => ['required', 'string', 'max:100'],
-            'unit' => ['nullable', 'string', 'max:100'],
             'role' => ['required', 'in:pegawai,admin'],
             'work_location_id' => ['nullable', 'exists:work_locations,id'],
-            'work_type' => ['required', 'in:non_shift,shift,petugas_lapangan'],
-            // Pegawai non-shift dan petugas lapangan wajib punya shift tetap; pegawai shift diatur di roster.
-            'default_shift_id' => [
-                Rule::requiredIf(fn () => $this->input('role') === 'pegawai' && $this->input('work_type') !== 'shift'),
-                'nullable', 'exists:shifts,id',
-            ],
+            // Non-shift selalu shift Pagi (diisi otomatis), Shift diatur per bulan di Roster.
+            'work_type' => ['required', 'in:non_shift,shift'],
         ];
     }
 
@@ -42,7 +37,7 @@ class EmployeeRequest extends FormRequest
             'nip.unique' => 'NIP sudah dipakai pegawai lain.',
             'email.unique' => 'Email sudah dipakai pegawai lain.',
             'password.required' => 'Password awal wajib diisi.',
-            'default_shift_id.required' => 'Pilih shift tetap untuk pegawai non-shift atau petugas lapangan.',
+            'position.required' => 'Jabatan wajib diisi.',
         ];
     }
 }

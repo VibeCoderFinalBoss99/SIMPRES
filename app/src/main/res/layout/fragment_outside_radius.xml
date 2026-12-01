@@ -234,7 +234,6 @@
                 </LinearLayout>
             </LinearLayout>
             <LinearLayout
-                android:id="@+id/rowFieldDuty"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
@@ -242,8 +241,8 @@
                 android:padding="16dp"
                 android:layout_marginTop="16dp">
                 <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:src="@drawable/ic_info"
                     android:tint="@color/primary_on_tint" />
                 <TextView
@@ -254,7 +253,7 @@
                     android:textColor="@color/navy"
                     android:layout_weight="1"
                     android:layout_marginStart="10dp"
-                    android:textSize="12.5sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
@@ -267,19 +266,20 @@
         android:paddingTop="8dp"
         android:paddingBottom="20dp">
         <Button
+            style="@style/Button.Primary"
+            android:id="@+id/rowFieldDuty"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="@string/outside_radius_field_duty_button"
+            android:textSize="17sp"
+            android:drawableStart="@drawable/ic_clipboard" />
+        <Button
             style="@style/Button.Secondary"
             android:id="@+id/btnRefresh"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:text="@string/common_perbarui_lokasi"
+            android:layout_marginTop="10dp"
+            android:text="@string/outside_radius_try_again"
             android:drawableStart="@drawable/ic_refresh" />
-        <Button
-            style="@style/Button.Disabled"
-            android:id="@+id/btnUnavailable"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="@string/outside_radius_check_in_tidak_tersedia"
-            android:drawableStart="@drawable/ic_lock"
-            android:layout_marginTop="10dp" />
     </LinearLayout>
 </LinearLayout>

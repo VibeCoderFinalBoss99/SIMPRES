@@ -36,6 +36,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         if (!Session.isLoggedIn) return Result.success()
         if (Outbox.all().isNotEmpty()) Outbox.flush()
         Notifier.checkNew(applicationContext)
+        Notifier.checkUpdate(applicationContext)
         return Result.success()
     }
 }
@@ -101,6 +102,28 @@ object Notifier {
         val prefs = context.getSharedPreferences("simpres_notifier", Context.MODE_PRIVATE)
         val key = "terakhir_${Session.user?.id}"
         prefs.edit().putLong(key, maxOf(prefs.getLong(key, -1L), id)).apply()
+    }
+
+    private const val ATTENDANCE_ID = 900_002
+    private const val UPDATE_ID = 900_003
+
+    /** Notifikasi setelah check-in/check-out berisi jam kerja hari ini. */
+    fun showAttendance(context: Context, title: String, body: String) = show(context, ATTENDANCE_ID.toLong(), title, body)
+
+    /**
+     * Paling sering setiap 6 jam: cek rilis terbaru di GitHub. Jika ada versi baru, tampilkan notifikasi sekali
+     * untuk setiap versi. Ketuk notifikasi membuka Beranda, lalu Beranda menawarkan Unduh & pasang.
+     */
+    suspend fun checkUpdate(context: Context) {
+        val prefs = context.getSharedPreferences("simpres_notifier", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("cek_pembaruan", 0L) < TimeUnit.HOURS.toMillis(6)) return
+        prefs.edit().putLong("cek_pembaruan", now).apply()
+        val release = Updater.latest() ?: return
+        if (!Updater.isNewer(release.version) || prefs.getString("versi_diberitahu", null) == release.version) return
+        prefs.edit().putString("versi_diberitahu", release.version).apply()
+        show(context, UPDATE_ID.toLong(), context.getString(R.string.notif_update_title),
+            context.getString(R.string.notif_update_body, release.version))
     }
 
     private const val FAKE_GPS_CHANNEL = "peringatan_lokasi"

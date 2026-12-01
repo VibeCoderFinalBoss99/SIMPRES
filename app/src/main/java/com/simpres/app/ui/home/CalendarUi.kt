@@ -32,7 +32,7 @@ object Marks {
     val TERLAMBAT = Mark("Terlambat", R.color.warn_tint, R.color.warn_text)
     val CUTI = Mark("Cuti / izin", R.color.primary_tint, R.color.primary_on_tint)
     val LAPANGAN = Mark("Tugas lapangan", R.color.teal_tint, R.color.teal_text)
-    val ALPA = Mark("Alpa", R.color.danger_tint, R.color.danger_text)
+    val ALPA = Mark("Tidak masuk kerja", R.color.danger_tint, R.color.danger_text)
     val LIBUR = Mark("Libur", R.color.surface, R.color.danger)
     val MENUNGGU = Mark("Izin menunggu", R.color.border, R.color.ink_muted)
 
@@ -316,6 +316,39 @@ fun Context.showDayDetail(
     dialog.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
     close.setOnClickListener { dialog.dismiss() }
     dialog.show()
+}
+
+/**
+ * Kotak besar "Total jam kerja" bulan ini, dibandingkan dengan jam kerja wajib (jadwal sampai kemarin).
+ * Jam kerja adalah angka utama di rekap pegawai, jadi tampil paling atas dengan huruf besar.
+ */
+fun ViewGroup.addHoursBanner(worked: Int, required: Int, monthTitle: String, index: Int = -1) {
+    val ctx = context
+    val box = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            setColor(ContextCompat.getColor(ctx, R.color.primary))
+            cornerRadius = ctx.dp(16).toFloat()
+        }
+        setPadding(ctx.dp(18), ctx.dp(14), ctx.dp(18), ctx.dp(14))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = ctx.dp(12)
+        }
+    }
+    box.addView(ctx.text(R.style.T_Small, "Total jam kerja · $monthTitle", R.color.white).apply { alpha = 0.85f })
+    box.addView(ctx.text(R.style.T_TitleL, hoursText(worked), R.color.white).apply { textSize = 26f })
+    val diff = worked - required
+    val detail = if (required == 0) "Dihitung dari jam check-in sampai check-out"
+    else "Jam kerja wajib ${hoursText(required)} · " + if (diff >= 0) "sudah terpenuhi" else "kurang ${hoursText(-diff)}"
+    box.addView(ctx.text(R.style.T_Small, detail, R.color.white).apply { alpha = 0.9f })
+    if (index >= 0) addView(box, index) else addView(box)
+}
+
+/** 401 -> "6 jam 41 menit", 0 -> "0 jam". */
+fun hoursText(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return listOfNotNull(if (h > 0 || m == 0) "$h jam" else null, if (m > 0) "$m menit" else null).joinToString(" ")
 }
 
 /** "6 j 37 m" dari menit. */

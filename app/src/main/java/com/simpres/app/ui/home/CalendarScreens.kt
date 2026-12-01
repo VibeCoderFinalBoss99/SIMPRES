@@ -39,6 +39,23 @@ internal class MonthData(
         .minByOrNull { if (it.status == "diterima") 0 else 1 }
 }
 
+/** Total menit kerja (check-in sampai check-out) di bulan ini. */
+internal fun MonthData.workMinutes(): Int = attendances.values.sumOf { it.workMinutes ?: 0 }
+
+/** Menit jam kerja wajib: jam shift terjadwal yang sudah lewat (sampai kemarin), tanpa libur dan izin yang diterima. */
+internal fun MonthData.requiredMinutes(today: LocalDate): Int = schedules.entries.sumOf { (date, s) ->
+    val shift = s.shift
+    val onLeave = attendances[date]?.status == "izin" || leaveOn(date)?.let { it.status == "diterima" && it.type != "izin_keluar" } == true
+    if (!date.isBefore(today) || s.isDayOff || s.holiday != null || shift == null || onLeave) 0 else shiftMinutes(shift.startTime, shift.endTime)
+}
+
+/** Lama shift dalam menit; shift yang melewati tengah malam (21.00-07.00) dihitung sampai esok hari. */
+internal fun shiftMinutes(start: String, end: String): Int {
+    val s = java.time.LocalTime.parse(start).toSecondOfDay() / 60
+    val e = java.time.LocalTime.parse(end).toSecondOfDay() / 60
+    return if (e > s) e - s else e + 24 * 60 - s
+}
+
 internal suspend fun loadMonth(month: LocalDate, withAttendance: Boolean): MonthData = coroutineScope {
     val key = Format.month(month)
     val att = async { if (withAttendance) call { history(key) } else null }
@@ -97,6 +114,13 @@ class HistoryFragment : BaseFragment(R.layout.fragment_history) {
         singleChoice(view, R.id.tabAll, R.id.tabRoutine, R.id.tabField) { tab = it; load(view) }
         view.onClick(R.id.btnFilter) { pickMonth(view) }
         load(view)
+        view.post {
+            if (!isAdded) return@post
+            com.simpres.app.ui.CoachMarks.showOnce(requireActivity(), "history", listOf(
+                com.simpres.app.ui.GuideStep(view.findViewById(R.id.calendarHost), R.string.guide_history_calendar_title, R.string.guide_history_calendar_body),
+                com.simpres.app.ui.GuideStep(view.findViewById(R.id.tabs), R.string.guide_history_tabs_title, R.string.guide_history_tabs_body),
+            ))
+        }
         enableSwipeRefresh(view.findViewById(R.id.scroll)) { listOf(load(view)) }
     }
 
@@ -135,14 +159,15 @@ class HistoryFragment : BaseFragment(R.layout.fragment_history) {
                 "Hadir" to counted.count { it == Marks.HADIR || it == Marks.TERLAMBAT || it == Marks.LAPANGAN },
                 "Terlambat" to counted.count { it == Marks.TERLAMBAT },
                 "Cuti/izin" to counted.count { it == Marks.CUTI },
-                "Alpa" to counted.count { it == Marks.ALPA },
+                "Tidak masuk" to counted.count { it == Marks.ALPA },
             ))
 
         if (data.offline) {
             list.addMessage(getString(R.string.msg_offline_list)); return@launch
         }
+        list.addHoursBanner(data.workMinutes(), data.requiredMinutes(today), Format.monthTitle(month))
         days.sortedDescending().forEach { d -> addCard(list, d, marks[d], data, today) }
-        if (list.childCount == 0) list.addMessage(getString(R.string.msg_empty))
+        if (list.childCount <= 1) list.addMessage(getString(R.string.msg_empty))
     }
 
     private fun addCard(list: LinearLayout, d: LocalDate, mark: Mark?, data: MonthData, today: LocalDate) {
@@ -176,8 +201,8 @@ class HistoryFragment : BaseFragment(R.layout.fragment_history) {
                 note = leave?.reason
             }
             mark == Marks.ALPA -> {
-                title = "Tidak hadir"
-                chips += "Alpa" to Tone.DANGER
+                title = "Tidak masuk kerja"
+                chips += "Tidak masuk kerja" to Tone.DANGER
             }
             mark == Marks.LIBUR -> {
                 title = s?.holiday ?: "Libur"

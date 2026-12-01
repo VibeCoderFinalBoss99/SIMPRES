@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Lokasi kerja: titik Puskesmas dan tempat dinas petugas lapangan, masing-masing dengan radius absensi.
+ * Lokasi kerja: titik Puskesmas dan tempat kerja lain (Pustu, Posyandu), masing-masing dengan radius absensi.
  * Pegawai absen di lokasi yang dipilih untuknya di Data Pegawai.
  */
 class LocationController extends Controller

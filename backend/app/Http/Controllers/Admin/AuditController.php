@@ -95,7 +95,7 @@ class AuditController extends Controller
         if (! $action || $action === 'pegawai') {
             User::whereBetween('created_at', [$from, $to])->get()->each(fn ($u) => $entries->push([
                 'at' => $u->created_at, 'actor' => 'Admin', 'key' => 'pegawai', 'label' => 'Menambah pegawai', 'tone' => 'blue',
-                'target' => $u->name, 'note' => trim(($u->position ?? '').' '.($u->unit ? '· '.$u->unit : '')) ?: '-',
+                'target' => $u->name, 'note' => $u->position ?: '-',
             ]));
         }
 

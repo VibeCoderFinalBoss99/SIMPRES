@@ -1,15 +1,13 @@
 @extends('admin.layout')
 
 @section('title', 'Lokasi Kerja')
-@section('subtitle', 'Titik Puskesmas dan tempat dinas petugas lapangan. Pegawai absen di lokasi yang dipilih untuknya di Data Pegawai.')
+@section('subtitle', 'Titik Puskesmas dan tempat kerja lain (Pustu, Posyandu). Pegawai absen di lokasi yang dipilih untuknya di Data Pegawai.')
 
 @php
     $locations = \App\Models\WorkLocation::orderBy('id')->get();
-    $units = \App\Models\User::where('work_location_id', $location->id)->whereNotNull('unit')->distinct()->pluck('unit');
     $staff = $location->exists
         ? \App\Models\User::where('work_location_id', $location->id)->where('role', 'pegawai')->orderBy('name')->get()
         : collect();
-    $workTypes = ['non_shift' => 'Non-shift', 'shift' => 'Shift', 'petugas_lapangan' => 'Petugas lapangan'];
 @endphp
 
 @section('content')
@@ -32,8 +30,8 @@
                     <span style="flex:1"><strong>Lokasi baru</strong><span class="muted" style="display:block">Isi detailnya di formulir</span></span></div>
             @endif
             <div class="note" style="margin-top:14px">@include('admin.icon', ['name' => 'info'])
-                <span>Untuk petugas lapangan, tambahkan tempat dinasnya (misalnya Pustu atau Posyandu), lalu pilih lokasi itu
-                    di Data Pegawai. Check-in petugas dicek terhadap radius tempat dinas tersebut.</span></div>
+                <span>Pegawai yang bekerja tetap di tempat lain (misalnya Pustu atau Posyandu): tambahkan tempatnya di sini, lalu
+                    pilih lokasi itu di Data Pegawai. Check-in pegawai itu dicek terhadap radius tempat tersebut.</span></div>
         </div>
 
         <div>
@@ -103,10 +101,6 @@
                         <div class="hint">Diubah di Konfigurasi</div>
                     </div>
                 </div>
-                <div class="field" style="margin-top:14px">
-                    <label>Unit yang menggunakan</label>
-                    <input type="text" value="{{ $units->join(', ') ?: '-' }}" disabled>
-                </div>
                 <div class="note" style="margin:16px 0">@include('admin.icon', ['name' => 'info']) Radius disarankan 50–100 m, lalu diuji dari dalam dan sekitar gedung sebelum dipakai. Batas akurasi GPS diatur di Konfigurasi.</div>
                 <div class="actions">
                     <button type="submit" class="btn">{{ $location->exists ? 'Simpan Lokasi' : 'Tambah Lokasi' }}</button>
@@ -126,7 +120,7 @@
                                 <span class="avatar">{{ collect(explode(' ', $person->name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('') }}</span>
                                 <span><strong>{{ $person->name }}</strong><small>{{ $person->position ?: '-' }}</small></span>
                             </a>
-                            <span class="badge {{ $person->work_type === 'petugas_lapangan' ? 'blue' : '' }}">{{ $workTypes[$person->work_type] ?? '-' }}</span>
+                            <span class="badge {{ $person->work_type === 'shift' ? 'blue' : '' }}">{{ \App\Models\User::WORK_TYPES[$person->work_type] ?? '-' }}</span>
                         </div>
                     @empty
                         <div class="empty">Belum ada pegawai di lokasi ini.</div>

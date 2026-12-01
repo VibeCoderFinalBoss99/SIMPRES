@@ -24,8 +24,8 @@ class WorkLocationsAndNewStaffTest extends TestCase
         ])->assertRedirect()->assertSessionHas('success');
         $pustu = WorkLocation::where('name', 'Pustu Bontomarannu')->firstOrFail();
 
-        $rina = $this->makePegawai('2026-11-17', ['name' => 'Rina Lapangan', 'work_type' => 'petugas_lapangan', 'work_location_id' => $pustu->id]);
-        $this->get("/admin/lokasi?id={$pustu->id}")->assertOk()->assertSee('Rina Lapangan')->assertSee('Petugas lapangan');
+        $rina = $this->makePegawai('2026-11-17', ['name' => 'Rina Lapangan', 'work_type' => 'non_shift', 'work_location_id' => $pustu->id]);
+        $this->get("/admin/lokasi?id={$pustu->id}")->assertOk()->assertSee('Rina Lapangan')->assertSee('Non-shift');
 
         // Mengubah lokasi kedua tidak mengubah lokasi Puskesmas.
         $puskesmas = $this->makeLocation();

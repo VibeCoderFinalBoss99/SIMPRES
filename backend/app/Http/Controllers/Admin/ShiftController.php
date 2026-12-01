@@ -13,7 +13,7 @@ class ShiftController extends Controller
     public function index(): View
     {
         return view('admin.shifts.index', [
-            'shifts' => Shift::withCount('schedules')->orderBy('start_time')->get(),
+            'shifts' => Shift::ordered(),
         ]);
     }
 

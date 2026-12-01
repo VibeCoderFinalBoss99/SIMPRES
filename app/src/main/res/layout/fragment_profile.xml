@@ -118,14 +118,14 @@
                         style="@style/T.Key"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/profile_unit_kerja"
+                        android:text="@string/profile_jenis_kerja"
                         android:layout_weight="1" />
                     <TextView
                         style="@style/T.Value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:id="@+id/tvUnit"
-                        android:text="@string/profile_poli_umum"
+                        android:id="@+id/tvWorkType"
+                        android:text="@string/profile_pegawai_non_shift"
                         android:gravity="end" />
                 </LinearLayout>
                 <LinearLayout
@@ -356,6 +356,59 @@
                         android:tint="@color/ink_faint" />
                 </LinearLayout>
             </LinearLayout>
+            <!-- Bantuan: panduan PDF, petunjuk di layar, dan cek pembaruan. Tombol besar supaya mudah ditekan. -->
+            <LinearLayout
+                android:id="@+id/cardHelp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="16dp"
+                android:layout_marginTop="14dp">
+                <TextView
+                    style="@style/T.Subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/help_title" />
+                <TextView
+                    style="@style/T.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/help_body" />
+                <Button
+                    style="@style/Button.Primary"
+                    android:id="@+id/btnGuidePdf"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="14dp"
+                    android:drawableStart="@drawable/ic_download"
+                    android:text="@string/help_download_guide" />
+                <Button
+                    style="@style/Button.Tint"
+                    android:id="@+id/tvShowGuide"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="10dp"
+                    android:drawableStart="@drawable/ic_info"
+                    android:text="@string/profile_show_guide" />
+                <Button
+                    style="@style/Button.Tint"
+                    android:id="@+id/btnCheckUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="10dp"
+                    android:drawableStart="@drawable/ic_refresh"
+                    android:text="@string/help_check_update" />
+                <TextView
+                    style="@style/T.Small"
+                    android:id="@+id/tvVersion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/help_version" />
+            </LinearLayout>
             <Button
                 style="@style/Button.DangerOutline"
                 android:id="@+id/btnLogout"
@@ -364,14 +417,6 @@
                 android:text="@string/common_keluar"
                 android:drawableStart="@drawable/ic_logout"
                 android:layout_marginTop="14dp" />
-            <TextView
-                style="@style/T.Link"
-                android:id="@+id/tvShowGuide"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="6dp"
-                android:text="@string/profile_show_guide" />
         </LinearLayout>
     </ScrollView>
     <include android:layout_width="match_parent" android:layout_height="wrap_content" layout="@layout/view_bottom_nav" />

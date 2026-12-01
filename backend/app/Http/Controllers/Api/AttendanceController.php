@@ -20,7 +20,8 @@ class AttendanceController extends Controller
     public function today(Request $request): JsonResponse
     {
         $user = $request->user();
-        $today = now()->toDateString();
+        // Tanggal kerja: shift malam yang belum check-out tetap memakai tanggal masuknya.
+        $today = $this->validator->workDate($user);
         $attendance = $user->attendances()->whereDate('date', $today)->first();
         $schedule = $this->validator->scheduleFor($user, $today);
 
@@ -73,7 +74,7 @@ class AttendanceController extends Controller
             $attendance = Attendance::create([
                 'user_id' => $user->id,
                 'schedule_id' => $result['schedule_id'],
-                'date' => now()->toDateString(),
+                'date' => $result['date'],
                 'check_in_at' => now(),
                 'check_in_lat' => $request->latitude,
                 'check_in_lng' => $request->longitude,
@@ -94,8 +95,15 @@ class AttendanceController extends Controller
             ? "Check-in berhasil. Anda terlambat {$attendance->late_minutes} menit."
             : 'Check-in berhasil.';
 
+        // Jam kerja hari ini sesuai jadwal, ditampilkan sebagai notifikasi di HP.
+        $schedule = $this->validator->scheduleFor($user, $attendance->date->toDateString());
+        $shift = $schedule && ! $schedule->is_day_off ? $schedule->shift : null;
+        $workToday = $shift ? 'Jam kerja Anda hari ini '.substr($shift->start_time, 0, 5).'–'.substr($shift->end_time, 0, 5)
+            .' ('.self::duration($this->shiftMinutes($shift->start_time, $shift->end_time)).').' : null;
+
         return response()->json([
             'message' => $message,
+            'work_info' => $workToday,
             'data' => new AttendanceResource($attendance),
         ], 201);
     }
@@ -125,10 +133,34 @@ class AttendanceController extends Controller
             $attendance->date, $attendance->check_out_at,
         );
 
+        $worked = (int) floor($attendance->check_in_at->diffInMinutes($attendance->check_out_at));
+
         return response()->json([
             'message' => $early > 0 ? "Check-out berhasil. Anda pulang {$early} menit lebih cepat dari jadwal." : 'Check-out berhasil.',
+            'work_info' => 'Hari ini Anda bekerja '.self::duration($worked).'.',
             'data' => new AttendanceResource($attendance),
         ]);
+    }
+
+    /** 390 -> "6 jam 30 menit", 45 -> "45 menit". */
+    public static function duration(int $minutes): string
+    {
+        $h = intdiv($minutes, 60);
+        $m = $minutes % 60;
+
+        return trim(($h ? $h.' jam ' : '').($m || ! $h ? $m.' menit' : ''));
+    }
+
+    /** Lama shift dalam menit; shift yang melewati tengah malam (21.00-07.00) dihitung sampai esok hari. */
+    private function shiftMinutes(string $start, string $end): int
+    {
+        $from = Carbon::parse($start);
+        $to = Carbon::parse($end);
+        if ($to->lte($from)) {
+            $to->addDay();
+        }
+
+        return (int) $from->diffInMinutes($to);
     }
 
     public function index(Request $request)

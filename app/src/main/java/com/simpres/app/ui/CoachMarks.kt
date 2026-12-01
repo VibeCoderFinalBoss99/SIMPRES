@@ -21,8 +21,11 @@ import android.widget.TextView
 import androidx.annotation.StringRes
 import com.simpres.app.R
 
-/** One step of the in-app guide: the view to highlight and what to say about it. */
-class GuideStep(val target: View, @StringRes val title: Int, @StringRes val body: Int)
+/**
+ * One step of the in-app guide: the view to highlight and what to say about it.
+ * Without [target] the card is shown in the middle of the screen (for a welcome or closing message).
+ */
+class GuideStep(val target: View?, @StringRes val title: Int, @StringRes val body: Int)
 
 /**
  * First-run guide (coach marks). Dims the screen, cuts a highlighted hole around one view at a time and
@@ -79,6 +82,7 @@ private class GuideOverlay(
         card.findViewById<Button>(R.id.btnGuideNext).setOnClickListener {
             if (index == steps.lastIndex) finish() else show(index + 1)
         }
+        card.findViewById<Button>(R.id.btnGuideBack).setOnClickListener { if (index > 0) show(index - 1) }
     }
 
     fun start() {
@@ -90,15 +94,17 @@ private class GuideOverlay(
     private fun show(i: Int) {
         index = i
         val step = steps[i]
-        scrollIntoView(step.target)
+        step.target?.let { scrollIntoView(it) }
         post {
-            measureHole(step.target)
+            if (step.target != null) measureHole(step.target) else hole.setEmpty()
             card.findViewById<TextView>(R.id.tvGuideStep).text =
                 context.getString(R.string.guide_step, i + 1, steps.size)
             card.findViewById<TextView>(R.id.tvGuideTitle).setText(step.title)
             card.findViewById<TextView>(R.id.tvGuideBody).setText(step.body)
             card.findViewById<Button>(R.id.btnGuideNext)
                 .setText(if (i == steps.lastIndex) R.string.guide_done else R.string.guide_next)
+            card.findViewById<View>(R.id.btnGuideBack).visibility = if (i == 0) View.GONE else View.VISIBLE
+            card.findViewById<View>(R.id.btnGuideSkip).visibility = if (i == steps.lastIndex) View.INVISIBLE else View.VISIBLE
             placeCard()
             invalidate()
         }
@@ -141,7 +147,11 @@ private class GuideOverlay(
         )
         val gap = 14 * density
         val below = hole.bottom + gap
-        val y = if (below + card.measuredHeight < height - gap) below else hole.top - gap - card.measuredHeight
+        val y = when {
+            hole.isEmpty -> (height - card.measuredHeight) / 2f // tanpa sorotan: di tengah layar
+            below + card.measuredHeight < height - gap -> below
+            else -> hole.top - gap - card.measuredHeight
+        }
         val target = y.coerceIn(gap, (height - card.measuredHeight - gap).coerceAtLeast(gap))
         if (ValueAnimator.areAnimatorsEnabled() && card.translationY != 0f) {
             card.animate().translationY(target).setDuration(220L).start()

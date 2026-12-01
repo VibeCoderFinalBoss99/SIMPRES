@@ -118,7 +118,7 @@
                         <td>{{ $attendance->check_out_at?->format('H:i') ?? '-' }}</td>
                         <td>{{ $attendance->check_in_distance_m !== null ? 'Puskesmas · '.round($attendance->check_in_distance_m).' m' : '-' }}</td>
                         <td>
-                            <span class="badge {{ $attendance->status }}">{{ ucfirst($attendance->status) }}</span>
+                            <span class="badge {{ $attendance->status }}">{{ $attendance->status === 'alpa' ? 'Tidak masuk kerja' : ucfirst($attendance->status) }}</span>
                             @if ($attendance->late_minutes > 0)
                                 <span class="muted">{{ $attendance->late_minutes }} menit</span>
                             @endif
