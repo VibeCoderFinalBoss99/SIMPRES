@@ -184,3 +184,8 @@ Minggu pengujian fitur dan perbaikan bug.
 ### Diperbaiki
 - Sakelar di halaman Konfigurasi menampilkan dua bulatan.
 - Keterangan tanda **i** di kolom Detail Rekap Absensi terpotong di tepi tabel.
+
+## [0.5.2] – 2 Desember 2026
+
+### Ditambah
+- Tombol **Kirim Masukan** di kartu Bantuan halaman Profil (aplikasi Android dan web). Membuka formulir masukan untuk pengembang di browser.

@@ -403,6 +403,16 @@
                     android:layout_marginTop="10dp"
                     android:drawableStart="@drawable/ic_refresh"
                     android:text="@string/help_check_update" />
+                <!-- Masukan untuk pengembang aplikasi: formulir Tally, dibuka di browser. -->
+                <Button
+                    style="@style/Button.Tint"
+                    android:id="@+id/btnFeedback"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
+                    android:layout_marginTop="10dp"
+                    android:drawableStart="@drawable/ic_chat"
+                    android:text="@string/help_feedback" />
                 <TextView
                     style="@style/T.Small"
                     android:id="@+id/tvVersion"

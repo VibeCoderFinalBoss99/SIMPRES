@@ -533,4 +533,7 @@
     <string name="duty_photo_title">Foto check-out tugas lapangan</string>
     <string name="duty_photo_body">Hari ini Anda tugas lapangan. Tekan Ambil Foto untuk foto saat pulang, lalu check-out langsung tercatat tanpa menunggu admin.</string>
     <string name="duty_photo_required">Check-out tugas lapangan wajib dengan foto. Tekan Coba lagi untuk mengambil foto.</string>
+    <!-- Profil: kirim masukan aplikasi lewat formulir Tally. -->
+    <string name="help_feedback">Kirim Masukan</string>
+    <string name="feedback_url">https://tally.so/r/aOY9yZ</string>
 </resources>

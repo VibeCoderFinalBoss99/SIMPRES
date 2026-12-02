@@ -474,6 +474,10 @@ class ProfileFragment : BaseFragment(R.layout.fragment_profile) {
         view.findViewById<TextView>(R.id.tvVersion).text = getString(R.string.help_version, com.simpres.app.BuildConfig.VERSION_NAME)
         view.onClick(R.id.btnCheckUpdate) { com.simpres.app.ui.UpdatePrompt.checkNow(this) }
         view.onClick(R.id.btnGuidePdf) { downloadGuide() }
+        view.onClick(R.id.btnFeedback) {
+            runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(getString(R.string.feedback_url)))) }
+                .onFailure { toast(getString(R.string.feedback_url)) }
+        }
     }
 
     /** Buku panduan PDF dari server (folder public/panduan), diunduh ke folder Download HP. */

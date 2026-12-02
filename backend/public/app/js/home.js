@@ -480,6 +480,7 @@ defineScreen('profile', {
         // Buku panduan PDF dibuka di tab baru (bisa disimpan atau dibagikan dari sana).
         onClick(view, 'btnGuidePdf', () => window.open(new URL('../panduan/panduan-pegawai-simpres.pdf', location.href).href, '_blank'));
         onClick(view, 'btnCheckUpdate', checkWebUpdate);
+        onClick(view, 'btnFeedback', () => window.open(S('feedback_url'), '_blank', 'noopener'));
     },
 });
 
