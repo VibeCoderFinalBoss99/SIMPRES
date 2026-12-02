@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.View
 import androidx.navigation.fragment.findNavController
+import com.simpres.app.BuildConfig
 import com.simpres.app.R
 import com.simpres.app.ui.BaseFragment
 import com.simpres.app.ui.onClick
@@ -162,5 +163,9 @@ class PrivacyFragment : BaseFragment(R.layout.fragment_privacy) {
 }
 
 class AboutFragment : BaseFragment(R.layout.fragment_about) {
-    override fun onReady(view: View) = Unit
+    override fun onReady(view: View) {
+        view.findViewById<TextView>(R.id.tvAboutVersion).text =
+            "${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})"
+        view.findViewById<TextView>(R.id.tvAboutUpdated).text = BuildConfig.RELEASE_DATE
+    }
 }

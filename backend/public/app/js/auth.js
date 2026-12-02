@@ -367,4 +367,10 @@ defineScreen('privacy', {
     },
 });
 
-defineScreen('about', { layout: 'fragment_about', onReady() {} });
+defineScreen('about', {
+    layout: 'fragment_about',
+    onReady(view) {
+        setText(find(view, 'tvAboutVersion'), WEB_VERSION + ' (web)');
+        setText(find(view, 'tvAboutUpdated'), WEB_RELEASE_DATE);
+    },
+});

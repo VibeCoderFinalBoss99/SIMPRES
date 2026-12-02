@@ -90,6 +90,7 @@
                         style="@style/T.Value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/tvAboutVersion"
                         android:text="@string/about_1_0_0_build"
                         android:gravity="end" />
                 </LinearLayout>
@@ -144,6 +145,7 @@
                         style="@style/T.Value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/tvAboutUpdated"
                         android:text="@string/common_28_okt_2026"
                         android:gravity="end" />
                 </LinearLayout>
