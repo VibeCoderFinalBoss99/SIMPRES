@@ -73,7 +73,7 @@
                 </div>
                 <div class="toolbar" style="margin:14px 0 0">
                     <div class="field" style="flex:1;min-width:260px">
-                        <label for="paste-coords">Tempel koordinat (dari Google Maps)</label>
+                        <label for="paste-coords">Tempel koordinat (dari Google Maps) @include('admin.info', ['text' => 'Di Google Maps, tekan lama titik lokasi, salin angka koordinatnya, lalu tempel di sini. Latitude dan longitude terisi otomatis.'])</label>
                         <input type="text" id="paste-coords" placeholder="contoh: -5.0222565, 119.6653682" autocomplete="off">
                         <div class="hint" id="paste-hint">Format: latitude, longitude</div>
                     </div>
@@ -91,12 +91,12 @@
                         @error('longitude')<div class="error">{{ $message }}</div>@enderror
                     </div>
                     <div class="field">
-                        <label for="radius_m">Radius (meter) *</label>
+                        <label for="radius_m">Radius (meter) * @include('admin.info', ['text' => 'Jarak terjauh dari titik lokasi agar absen sah. Di luar jarak ini absen ditolak.'])</label>
                         <input type="number" id="radius_m" name="radius_m" min="10" max="1000" value="{{ old('radius_m', $location->radius_m) }}" required>
                         @error('radius_m')<div class="error">{{ $message }}</div>@enderror
                     </div>
                     <div class="field">
-                        <label>Batas akurasi (meter)</label>
+                        <label>Batas akurasi (meter) @include('admin.info', ['text' => 'Ketelitian GPS terburuk yang masih diterima. Diatur di menu Konfigurasi.'])</label>
                         <input type="text" value="{{ \App\Support\Settings::get('max_accuracy_m') }}" disabled>
                         <div class="hint">Diubah di Konfigurasi</div>
                     </div>

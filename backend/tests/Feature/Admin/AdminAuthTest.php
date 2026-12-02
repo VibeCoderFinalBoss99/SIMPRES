@@ -39,7 +39,7 @@ class AdminAuthTest extends TestCase
             ->assertSee('Review & Persetujuan')
             ->assertSee('Roster')
             ->assertSee('Lokasi Kerja')
-            ->assertSee('Rekap Jam Kerja')
+            ->assertSee('Rekap Absensi')
             ->assertSee('Panduan Admin')
             ->assertSee('Audit Log')
             ->assertSee('Konfigurasi')

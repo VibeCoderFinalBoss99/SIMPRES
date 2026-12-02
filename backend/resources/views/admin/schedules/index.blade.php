@@ -68,7 +68,7 @@
     </div>
 
     {{-- ===================== Atur per bulan ===================== --}}
-    <h2 id="bulanan" style="margin-top:26px">Atur jadwal per bulan</h2>
+    <h2 id="bulanan" style="margin-top:26px">Atur jadwal per bulan @include('admin.info', ['text' => 'Ubah jadwal satu pegawai tanggal per tanggal untuk satu bulan.'])</h2>
 
     <form method="GET" action="{{ route('admin.jadwal.index') }}#bulanan" class="toolbar">
         <div class="field">
@@ -197,7 +197,7 @@
             {{-- Langkah 1: pegawai --}}
             <div class="card step">
                 <div class="step-head"><span class="step-num">1</span>
-                    <div><h3>Pilih pegawai</h3><p class="muted">Centang pegawai yang jadwalnya sama.</p></div>
+                    <div><h3>Pilih pegawai @include('admin.info', ['text' => 'Hanya pegawai Shift yang muncul. Pegawai Non-shift otomatis shift Pagi.'])</h3><p class="muted">Centang pegawai yang jadwalnya sama.</p></div>
                     <span class="step-count" id="pick-count">0 dipilih</span></div>
                 @if ($shiftStaff->isEmpty())
                     <div class="note">@include('admin.icon', ['name' => 'info'])
@@ -226,7 +226,7 @@
             {{-- Langkah 2: periode --}}
             <div class="card step">
                 <div class="step-head"><span class="step-num">2</span>
-                    <div><h3>Tentukan periode</h3><p class="muted">Paling lama 12 bulan.</p></div></div>
+                    <div><h3>Tentukan periode @include('admin.info', ['text' => 'Bulan awal sampai bulan akhir jadwal yang dibuat. Paling lama 12 bulan sekaligus.'])</h3><p class="muted">Paling lama 12 bulan.</p></div></div>
                 <div class="form-grid">
                     <div class="field">
                         <label for="fill_from">Mulai bulan</label>
@@ -249,7 +249,7 @@
             {{-- Langkah 3: pola kerja --}}
             <div class="card step">
                 <div class="step-head"><span class="step-num">3</span>
-                    <div><h3>Pilih shift dan hari kerja</h3><p class="muted">Shift ini dipakai pada hari yang dipilih.</p></div></div>
+                    <div><h3>Pilih shift dan hari kerja @include('admin.info', ['text' => 'Shift dipakai pada hari yang dipilih. Hari lain mengikuti pengaturan di langkah 4.'])</h3><p class="muted">Shift ini dipakai pada hari yang dipilih.</p></div></div>
                 <div class="shift-cards" role="radiogroup" aria-label="Shift">
                     @foreach ($shifts as $shift)
                         <label class="shift-card">
@@ -279,7 +279,7 @@
             {{-- Langkah 4: pengaturan --}}
             <div class="card step">
                 <div class="step-head"><span class="step-num">4</span>
-                    <div><h3>Pengaturan tambahan</h3><p class="muted">Bisa dibiarkan seperti semula.</p></div></div>
+                    <div><h3>Pengaturan tambahan @include('admin.info', ['text' => 'Atur hari yang tidak dipilih dan jadwal lama yang sudah ada.'])</h3><p class="muted">Bisa dibiarkan seperti semula.</p></div></div>
                 <label class="switch-row">
                     <span><strong>Hari lain diisi Libur</strong><small>Hari yang tidak dipilih di langkah 3 dicatat sebagai Libur.</small></span>
                     <input type="checkbox" class="switch" name="other_days_off" value="1" id="opt-off" @checked(old('other_days_off', '1'))>
@@ -295,7 +295,7 @@
 
         {{-- Ringkasan --}}
         <aside class="card wizard-summary">
-            <h3>Ringkasan</h3>
+            <h3>Ringkasan @include('admin.info', ['text' => 'Periksa sebelum menyimpan. Kalender contoh menunjukkan hari masuk dan libur pada bulan pertama.', 'pos' => 'left'])</h3>
             <dl>
                 <dt>Pegawai</dt><dd id="sum-people">Belum dipilih</dd>
                 <dt>Periode</dt><dd id="sum-period">-</dd>
@@ -417,7 +417,7 @@
 
     {{-- ===================== Tambah satu jadwal ===================== --}}
     <div class="card" style="margin-top:26px">
-        <h2>Tambah satu jadwal</h2>
+        <h2>Tambah satu jadwal @include('admin.info', ['text' => 'Tambah atau ganti jadwal satu pegawai pada satu tanggal, misalnya tukar shift.'])</h2>
         <form method="POST" action="{{ route('admin.jadwal.store') }}" class="toolbar">
             @csrf
             <div class="field">

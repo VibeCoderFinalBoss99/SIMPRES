@@ -263,7 +263,7 @@ Respons 201:
 }
 ```
 `has_check_in_photo` / `has_check_out_photo` hanya menandai ada atau tidaknya selfie. File dan lokasi fotonya tidak pernah
-dikirim ke aplikasi pegawai; admin melihatnya di Admin Web (Rekap Jam Kerja → Lihat per hari). Foto dihapus otomatis setelah 90 hari.
+dikirim ke aplikasi pegawai; admin melihatnya di Admin Web (Rekap Absensi → Lihat per hari). Foto dihapus otomatis setelah 90 hari.
 `work_minutes` = lama kerja (menit) setelah check-out. `early_leave_minutes` = menit pulang lebih cepat dari jam pulang shift.
 Semua jam memakai WITA (`APP_TIMEZONE=Asia/Makassar`).
 

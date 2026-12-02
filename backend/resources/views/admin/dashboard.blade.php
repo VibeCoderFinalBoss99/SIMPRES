@@ -14,22 +14,22 @@
 @section('content')
     <div class="stats">
         <div class="stat green">
-            <div class="label">Hadir hari ini</div>
+            <div class="label">Hadir hari ini @include('admin.info', ['text' => 'Jumlah pegawai yang sudah check-in hari ini dibanding pegawai yang terjadwal masuk hari ini.'])</div>
             <div class="value">{{ $present }} / {{ $totalEmployees }}</div>
             <div class="hint">Check-in diterima</div>
         </div>
         <div class="stat amber">
-            <div class="label">Terlambat</div>
+            <div class="label">Terlambat @include('admin.info', ['text' => 'Pegawai yang check-in setelah jam masuk shift ditambah toleransi terlambat.'])</div>
             <div class="value">{{ $counts['terlambat'] }}</div>
             <div class="hint">Lewat jam masuk + toleransi</div>
         </div>
         <div class="stat blue">
-            <div class="label">Izin / Sakit</div>
+            <div class="label">Izin / Sakit @include('admin.info', ['text' => 'Izin dan sakit yang sudah diterima untuk hari ini. Angka di bawahnya = pengajuan yang masih menunggu.'])</div>
             <div class="value">{{ $counts['izin'] }}</div>
             <div class="hint">{{ $waiting['izin'] }} menunggu konfirmasi</div>
         </div>
         <a class="stat red" href="{{ route('admin.pengajuan.index') }}">
-            <div class="label">Perlu ditinjau</div>
+            <div class="label">Perlu ditinjau @include('admin.info', ['text' => 'Pengajuan izin, koreksi absensi, dan tugas lapangan yang belum diputuskan admin.'])</div>
             <div class="value">{{ $waitingTotal }}</div>
             <div class="hint">Koreksi {{ $waiting['koreksi'] }}, lapangan {{ $waiting['tugas'] }}, izin {{ $waiting['izin'] }}</div>
         </a>

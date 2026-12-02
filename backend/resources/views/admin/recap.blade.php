@@ -1,7 +1,7 @@
 @extends('admin.layout')
 
-@section('title', 'Rekap Jam Kerja')
-@section('subtitle', 'Total jam kerja pegawai '.$month->translatedFormat('F Y').', dipisah untuk pegawai Non-shift dan Shift. Klik nama pegawai untuk melihat jam kerja setiap harinya.')
+@section('title', 'Rekap Absensi')
+@section('subtitle', 'Jam kerja pegawai '.$month->translatedFormat('F Y').', dipisah untuk pegawai Non-shift dan Shift. Klik nama pegawai untuk melihat absensi setiap harinya.')
 
 @php
     $initials = fn ($name) => collect(explode(' ', $name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
@@ -18,8 +18,6 @@
     $isShift = $type === 'shift';
     $query = ['month' => $month->format('Y-m'), 'jenis' => $type];
     $label = \App\Http\Controllers\Admin\RecapController::TYPES[$type];
-    $work = $rows->sum('work_minutes');
-    $required = $rows->sum('required_minutes');
 @endphp
 
 @section('content')
@@ -45,17 +43,6 @@
         <a href="{{ route('admin.rekap.pdf', $query) }}" class="btn">@include('admin.icon', ['name' => 'download']) PDF</a>
     </div>
 
-    <div class="stats">
-        <div class="stat blue"><div class="label">Total jam kerja</div><div class="value colored">{{ $duration($work) }}</div>
-            <div class="hint">Dari check-in sampai check-out, {{ $rows->count() }} pegawai</div></div>
-        <div class="stat"><div class="label">Jam kerja wajib</div><div class="value">{{ $duration($required) }}</div>
-            <div class="hint">Jumlah jam shift terjadwal yang sudah lewat</div></div>
-        <div class="stat {{ $work - $required < 0 ? 'red' : 'green' }}"><div class="label">Selisih</div>
-            <div class="value colored">{{ $duration($work - $required, true) }}</div>
-            <div class="hint">{{ $work - $required < 0 ? 'Jam kerja kurang dari yang wajib' : 'Jam kerja sudah memenuhi' }}</div></div>
-        <div class="stat amber"><div class="label">Total terlambat</div><div class="value colored">{{ $duration($rows->sum('late_minutes')) }}</div>
-            <div class="hint">Dijumlah dari semua keterlambatan</div></div>
-    </div>
 
     <div class="card flush">
         <div class="card-head"><h2>Laporan jam kerja {{ $label }}</h2><span class="muted">{{ $month->translatedFormat('F Y') }}</span></div>
@@ -66,13 +53,13 @@
                     <th>No</th>
                     <th>Pegawai</th>
                     @if ($isShift)
-                        @foreach ($shifts as $shift)<th class="num">{{ $shift->name }}</th>@endforeach
+                        @foreach ($shifts as $shift)<th class="num">{{ $shift->name }} @include('admin.info', ['text' => 'Jam kerja pegawai pada shift ini selama bulan yang dipilih.', 'pos' => 'below'])</th>@endforeach
                     @endif
-                    <th class="num">Jam wajib</th>
-                    <th class="num">Total jam kerja</th>
-                    <th class="num">Selisih</th>
-                    <th class="num">Terlambat</th>
-                    <th class="num">Detail</th>
+                    <th class="num">Jam wajib @include('admin.info', ['text' => 'Jumlah jam shift terjadwal yang sudah lewat, tanpa hari libur dan izin yang diterima.', 'pos' => 'below'])</th>
+                    <th class="num">Total jam kerja @include('admin.info', ['text' => 'Lama dari check-in sampai check-out. Hari tanpa check-out belum dihitung sampai Koreksi Absensi diterima.', 'pos' => 'below'])</th>
+                    <th class="num">Selisih @include('admin.info', ['text' => 'Total jam kerja dikurangi jam wajib. Merah berarti jam kerja kurang dari yang wajib.', 'pos' => 'below'])</th>
+                    <th class="num">Terlambat @include('admin.info', ['text' => 'Jumlah semua menit terlambat dari jam masuk shift.', 'pos' => 'below'])</th>
+                    <th class="num">Detail @include('admin.info', ['text' => 'Lihat jam masuk, jam pulang, jam kerja, dan foto wajah setiap tanggal.', 'pos' => 'left'])</th>
                 </tr>
                 </thead>
                 <tbody>

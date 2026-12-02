@@ -25,7 +25,7 @@
         ['Data Pegawai', 'admin/pegawai', 'admin/pegawai*', 'users'],
         ['Lokasi Kerja', 'admin/lokasi', 'admin/lokasi*', 'pin'],
         ['Roster', 'admin/jadwal', ['admin/jadwal*', 'admin/shift*'], 'calendar'],
-        ['Rekap Jam Kerja', 'admin/rekap', 'admin/rekap*', 'download'],
+        ['Rekap Absensi', 'admin/rekap', 'admin/rekap*', 'download'],
         ['Audit Log', 'admin/audit', 'admin/audit*', 'history'],
         ['Konfigurasi', 'admin/konfigurasi', 'admin/konfigurasi*', 'sliders'],
     ];

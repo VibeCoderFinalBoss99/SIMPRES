@@ -502,11 +502,12 @@ a.loc-item:hover { text-decoration: none; border-color: var(--navy); }
 .switch-row:first-of-type { border-top: 0; padding-top: 0; }
 .switch-row strong { display: block; font-weight: 500; }
 .switch-row small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-.switch { appearance: none; flex: none; width: 44px; height: 26px; border-radius: 999px; background: #cfd5df; position: relative; cursor: pointer; transition: background .15s; margin: 0; }
-.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
-.switch:checked { background: var(--navy); }
-.switch:checked::after { transform: translateX(18px); }
-.switch:focus-visible { outline: 3px solid var(--navy-soft); }
+/* Sakelar formulir jadwal (input checkbox). Dibatasi ke input supaya tidak menimpa sakelar <label class="switch"> di Konfigurasi. */
+input.switch { appearance: none; flex: none; width: 44px; height: 26px; border-radius: 999px; background: #cfd5df; position: relative; cursor: pointer; transition: background .15s; margin: 0; opacity: 1; }
+input.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+input.switch:checked { background: var(--navy); }
+input.switch:checked::after { transform: translateX(18px); }
+input.switch:focus-visible { outline: 3px solid var(--navy-soft); }
 .note.warn { background: var(--amber-soft); color: #7a5312; margin-top: 10px; }
 .wizard-summary { position: sticky; top: 18px; }
 .wizard-summary h3 { margin: 0 0 12px; font-size: 15.5px; font-weight: 600; }
@@ -611,3 +612,22 @@ table.daily tfoot td { border-top: 2px solid var(--border); background: var(--ro
 .photo-dialog::backdrop { background: rgba(16, 19, 23, .6); }
 .photo-dialog img { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #f3f5f9; min-height: 120px; }
 .photo-caption { margin: 10px 0 14px; font-size: 13px; color: var(--muted); }
+
+/* Tanda "i" dengan keterangan fitur (resources/views/admin/info.blade.php). Hover di komputer, ketuk di HP. */
+.info-tip { position: relative; display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 6px;
+    border-radius: 50%; border: 1px solid #c3cbd9; background: #fff; color: #5b6475; font: italic 600 11px/1 Georgia, serif;
+    vertical-align: middle; cursor: help; flex: none; text-transform: none; letter-spacing: 0; }
+.info-tip:hover, .info-tip:focus { border-color: var(--navy); color: var(--navy); outline: none; }
+.info-tip::after { content: attr(data-tip); position: absolute; z-index: 60; bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%) translateY(4px); width: max-content; max-width: 260px; padding: 8px 11px; border-radius: 8px;
+    background: #1f2937; color: #fff; font: normal 400 12.5px/1.45 "Lexend", system-ui, sans-serif; text-align: left;
+    white-space: normal; box-shadow: 0 6px 18px rgba(16, 24, 40, .18); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .15s, transform .15s; }
+.info-tip:hover::after, .info-tip:focus::after { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+.info-tip.left::after { left: auto; right: -6px; transform: translateY(4px); }
+.info-tip.left:hover::after, .info-tip.left:focus::after { transform: translateY(0); }
+.info-tip.below::after { bottom: auto; top: calc(100% + 8px); }
+/* Di kepala tabel berwarna gelap, tanda i dibuat transparan. */
+th .info-tip { background: transparent; border-color: currentColor; color: inherit; opacity: .75; }
+th .info-tip::after { font-weight: 400; }
+@media (max-width: 760px) { .info-tip::after { max-width: 220px; } }

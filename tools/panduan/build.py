@@ -370,7 +370,7 @@ def admin_book():
         steps('Buka alamat Admin Web: <b>https://simpres.tkj3a.my.id/admin</b>, lalu masuk dengan email dan kata sandi admin.',
               '<b>Dashboard</b> menampilkan jumlah yang hadir hari ini, yang terlambat, yang izin, dan pengajuan yang perlu ditinjau.',
               '<b>Kehadiran 7 hari terakhir</b> dan <b>Aktivitas terbaru</b> menunjukkan absensi yang baru masuk.',
-              'Menu di kiri: Dashboard, Review &amp; Persetujuan, Data Pegawai, Lokasi Kerja, Roster, Rekap Jam Kerja, Audit Log, Konfigurasi, '
+              'Menu di kiri: Dashboard, Review &amp; Persetujuan, Data Pegawai, Lokasi Kerja, Roster, Rekap Absensi, Audit Log, Konfigurasi, '
               'dan <b>Panduan Admin</b> (buku ini).'),
         box('tip', 'Di HP atau tablet', 'Admin Web juga bisa dibuka di HP. Tekan tombol biru <b>Menu</b> di kiri atas untuk membuka daftar menu.'),
         marks=[('.stats', 2), ('.menu', 4)]))
@@ -430,17 +430,17 @@ def admin_book():
             'sesuai jam shift. Koreksi yang diterima membetulkan jam masuk/pulang pegawai.'),
         marks=[('.tabs', 2), ('textarea', 3), ('text=Terima', 4), ('text=Tolak', 4)]))
 
-    b.chapter('Rekap Jam Kerja', 'Laporan Non-shift dan Shift', full('admin_12_recap_nonshift.png',
-        steps('Buka <b>Rekap Jam Kerja</b>. Pilih tab <b>Laporan Non-shift</b> atau <b>Laporan Shift</b>, lalu pilih bulan.',
-              '<b>Total jam kerja</b> = jam check-in sampai check-out. <b>Jam wajib</b> = jam shift terjadwal. '
-              '<b>Selisih</b> merah berarti jam kerja kurang.',
+    b.chapter('Rekap Absensi', 'Laporan Non-shift dan Shift', full('admin_12_recap_nonshift.png',
+        steps('Buka <b>Rekap Absensi</b>. Pilih tab <b>Laporan Non-shift</b> atau <b>Laporan Shift</b>, lalu pilih bulan.',
+              'Tabel berisi jam kerja setiap pegawai: <b>Jam wajib</b> = jam shift terjadwal, <b>Total jam kerja</b> = jam check-in '
+              'sampai check-out, <b>Selisih</b> merah berarti jam kerja kurang.',
               'Laporan Shift juga menampilkan jam kerja per shift (Pagi, Siang, Malam, Tengah Malam).',
-              'Tekan <b>CSV</b>, <b>Excel (XLSX)</b>, atau <b>PDF</b> untuk mengunduh laporan.',
+              'Tekan <b>CSV</b>, <b>Excel (XLSX)</b>, atau <b>PDF</b> untuk mengunduh laporan. PDF sudah berisi kolom tanda tangan Kepala Puskesmas.',
               'Tekan <b>Lihat per hari</b> untuk detail jam kerja seorang pegawai (bagian berikutnya).'),
-        marks=[('.tabs', 1), ('#month', 1), ('.stats', 2), ('a[href*="rekap/csv"]', 4), ('a[href*="rekap/pdf"]', 4), ('text=Lihat per hari', 5)]))
+        marks=[('.tabs', 1), ('#month', 1), ('table.recap thead', 2), ('a[href*="rekap/csv"]', 4), ('a[href*="rekap/pdf"]', 4), ('text=Lihat per hari', 5)]))
 
     b.chapter('Detail Jam Kerja per Pegawai', 'Jam kerja setiap tanggal (hanya dilihat)', full('admin_13b_recap_detail.png',
-        steps('Di Rekap Jam Kerja, klik nama pegawai atau tombol <b>Lihat per hari</b>.',
+        steps('Di Rekap Absensi, klik nama pegawai atau tombol <b>Lihat per hari</b>.',
               'Tabel menampilkan setiap tanggal: jadwal, jam masuk, jam pulang, <b>jam kerja</b>, dan keterangan.',
               'Tekan tombol <b>Foto</b> di jam masuk atau jam pulang untuk melihat foto wajah pegawai saat absen. '
               'Foto dihapus otomatis setelah 90 hari, dan setiap kali dibuka tercatat di log server.',

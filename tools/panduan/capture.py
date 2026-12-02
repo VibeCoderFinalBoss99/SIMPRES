@@ -51,7 +51,7 @@ MARKS = {
     'admin_07_roster_week': ['.toolbar > a.btn.secondary', 'table.roster tbody tr:first-child a.person', 'text=Isi jadwal sekaligus', 'text=Atur per bulan'],
     'admin_08_roster_fill': ['.wizard-steps > .step:nth-child(1)', '.wizard-steps > .step:nth-child(2)', '.wizard-steps > .step:nth-child(3)', '.wizard-summary', '#fill-submit'],
     'admin_11_submission_detail': ['.tabs', '.detail-card, .card:nth-of-type(2)', 'textarea', 'text=Terima', 'text=Tolak'],
-    'admin_12_recap_nonshift': ['.tabs', '#month', '.stats', 'a[href*="rekap/csv"]', 'a[href*="rekap/pdf"]', 'text=Lihat per hari'],
+    'admin_12_recap_nonshift': ['.tabs', '#month', 'table.recap thead', 'a[href*="rekap/csv"]', 'a[href*="rekap/pdf"]', 'text=Lihat per hari'],
     'admin_13b_recap_detail': ['text=Lihat per hari', 'table.daily', 'a[href*="/pdf"]', '.badge'],
     'admin_14_config': ['text=Simpan Perubahan'],
 }
@@ -120,6 +120,8 @@ def app_shots(browser):
     token = ev("""async () => { const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
         body: JSON.stringify({email:'budi@simpres.test', password:'simpres123', device_name:'panduan'})}); return r.json(); }""")
     ev("d => { Session.save(d.token, d.user); }", token)
+    # Dialog foto wajah saat absen dilewati supaya tidak menutupi layar berikutnya.
+    ev("() => store.set('selfie_declined_' + Session.user.id, true)")
     # Petunjuk di layar: hanya Beranda yang ditampilkan dulu (gambar langkah sambutan).
     ev("() => { CoachMarks.reset(); ['outside','field_duty','history'].forEach(k => store.set('guide_' + k, true)); reset('home', 'home'); }")
     shot('03_guide_welcome', 2500)

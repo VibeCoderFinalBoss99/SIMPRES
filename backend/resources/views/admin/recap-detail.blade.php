@@ -33,13 +33,13 @@
     </div>
 
     <div class="stats">
-        <div class="stat blue"><div class="label">Total jam kerja</div><div class="value colored">{{ $duration($total) }}</div>
+        <div class="stat blue"><div class="label">Total jam kerja @include('admin.info', ['text' => 'Jumlah jam dari check-in sampai check-out selama bulan ini.'])</div><div class="value colored">{{ $duration($total) }}</div>
             <div class="hint">{{ $counts['masuk'] + $counts['lapangan'] }} hari bekerja</div></div>
-        <div class="stat"><div class="label">Jam kerja wajib</div><div class="value">{{ $duration($required) }}</div>
+        <div class="stat"><div class="label">Jam kerja wajib @include('admin.info', ['text' => 'Jumlah jam shift terjadwal yang sudah lewat, tanpa hari libur dan izin yang diterima.'])</div><div class="value">{{ $duration($required) }}</div>
             <div class="hint">Sesuai jadwal sampai kemarin</div></div>
-        <div class="stat {{ $diff < 0 ? 'red' : 'green' }}"><div class="label">Selisih</div><div class="value colored">{{ $duration($diff, true) }}</div>
+        <div class="stat {{ $diff < 0 ? 'red' : 'green' }}"><div class="label">Selisih @include('admin.info', ['text' => 'Total jam kerja dikurangi jam wajib. Merah berarti kurang.'])</div><div class="value colored">{{ $duration($diff, true) }}</div>
             <div class="hint">{{ $diff < 0 ? 'Kurang dari jam wajib' : 'Memenuhi jam wajib' }}</div></div>
-        <div class="stat amber"><div class="label">Terlambat</div><div class="value colored">{{ $duration($late) }}</div>
+        <div class="stat amber"><div class="label">Terlambat @include('admin.info', ['text' => 'Jumlah menit terlambat dari jam masuk shift selama bulan ini.'])</div><div class="value colored">{{ $duration($late) }}</div>
             <div class="hint">{{ $counts['terlambat'] }} kali · izin {{ $counts['izin'] }} · tidak masuk kerja {{ $counts['tidak_masuk'] }}</div></div>
     </div>
 

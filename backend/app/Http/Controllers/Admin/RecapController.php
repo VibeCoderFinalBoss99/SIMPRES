@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Rekap jam kerja per bulan, dibagi dua laporan: pegawai Non-shift dan pegawai Shift.
+ * Rekap absensi per bulan (isinya jam kerja), dibagi dua laporan: pegawai Non-shift dan pegawai Shift.
  * Yang diutamakan adalah jam kerja: dihitung dari check-in sampai check-out, dibandingkan dengan jam kerja wajib
  * (jumlah jam shift terjadwal). Tampil di halaman dan bisa diunduh CSV, Excel (XLSX), atau PDF.
  * Detail per pegawai (jam kerja setiap tanggal) hanya bisa dilihat, tidak bisa diubah.
@@ -47,49 +47,52 @@ class RecapController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM supaya Excel membaca UTF-8
             // Pemisah titik koma: format standar Excel dengan pengaturan wilayah Indonesia.
-            fputcsv($out, $report['headers'], ';');
-
-            foreach ($report['rows'] as $line) {
-                // NIP diberi tanda = "..." supaya Excel tidak mengubahnya menjadi angka 1,98501E+17.
-                $line[1] = '="'.$line[1].'"';
-                // Jam desimal memakai koma (pengaturan wilayah Indonesia).
-                $line = array_map(fn ($v) => is_float($v) ? str_replace('.', ',', (string) $v) : $v, $line);
-                fputcsv($out, $line, ';');
+            fputcsv($out, array_column($report['columns'], 0), ';');
+            foreach ($report['rows'] as $row) {
+                fputcsv($out, $this->csvLine($report['columns'], $row), ';');
             }
-
             fclose($out);
         }, $this->fileName($month, $type).'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    /** Rekap sebagai file Excel (.xlsx) dengan judul, kepala tabel berwarna, dan baris total. */
+    /** Rekap sebagai file Excel (.xlsx): kop, kepala tabel, jam dalam format jam:menit, baris total, siap cetak. */
     public function xlsx(Request $request): BinaryFileResponse
     {
         $month = $this->month($request);
         $type = $this->type($request);
         $report = $this->report($month, $type);
 
-        $path = XlsxWriter::make(
-            'Rekap '.self::TYPES[$type].' '.$month->format('Y-m'),
-            $this->titles($month, $type),
-            $report['headers'],
-            $report['rows'],
-            [$report['total']],
-            $report['xlsx_widths'],
-        );
+        $path = XlsxWriter::make($this->header($month, $type) + [
+            'sheet' => 'Rekap '.self::TYPES[$type].' '.$month->format('Y-m'),
+            'columns' => array_map(fn ($c) => [$c[0], $c[1], $c[2]], $report['columns']),
+            'rows' => $report['rows'],
+            'total' => null,
+            'note' => $report['note'],
+        ]);
 
         return response()->download($path, $this->fileName($month, $type).'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend();
     }
 
-    /** Rekap sebagai PDF A4 mendatar, siap dicetak atau dikirim. */
+    /** Rekap sebagai PDF A4 mendatar dengan kop dan kolom tanda tangan, siap dicetak atau dikirim. */
     public function pdf(Request $request): Response
     {
         $month = $this->month($request);
         $type = $this->type($request);
         $report = $this->report($month, $type);
+        $time = fn ($row) => array_map(fn ($v, $c) => $c[2] === 'time' ? self::hm((int) $v, $c[4] ?? false) : $v,
+            $row, $report['columns']);
 
-        $pdf = PdfTable::make($this->titles($month, $type), $report['pdf_columns'], $report['pdf_rows'], $report['pdf_total'], $report['note']);
+        $pdf = PdfTable::make($this->header($month, $type) + [
+            // Nama shift yang panjang disingkat di PDF (Tengah Malam -> T. Malam) supaya muat di kolom.
+            'columns' => array_map(fn ($c) => [str_replace('Tengah ', 'T. ', $c[0]), $c[3], $c[2] === 'text' ? 'L' : 'R', $c[4] ?? false], $report['columns']),
+            'rows' => array_map($time, $report['rows']),
+            'total' => null,
+            'note' => $report['note'],
+            // Laporan Shift punya banyak kolom jam: teks jam boleh turun ke baris kedua ("185 jam" / "30 menit").
+            'row_height' => $type === 'shift' ? 28 : 19,
+        ]);
 
         return $this->pdfResponse($pdf, $this->fileName($month, $type));
     }
@@ -102,24 +105,30 @@ class RecapController extends Controller
         return view('admin.recap-detail', ['month' => $month, 'user' => $user] + $this->days($user, $month));
     }
 
-    /** Detail satu pegawai sebagai PDF. */
+    /** Detail satu pegawai sebagai PDF: absensi setiap tanggal dalam sebulan. */
     public function detailPdf(Request $request, User $user): Response
     {
         $month = $this->month($request);
         $data = $this->days($user, $month);
-        $columns = [['Tanggal', 70, 'L'], ['Hari', 60, 'L'], ['Jadwal', 150, 'L'], ['Masuk', 56, 'R'], ['Pulang', 56, 'R'],
-            ['Jam kerja', 90, 'R'], ['Keterangan', 288, 'L']];
+        $columns = [['Tanggal', 64, 'L'], ['Hari', 56, 'L'], ['Jadwal', 124, 'L'], ['Masuk', 50, 'R'], ['Pulang', 50, 'R'],
+            ['Jam kerja', 88, 'R'], ['Keterangan', 296, 'L']];
         $rows = collect($data['days'])->map(fn ($d) => [$d['date']->format('d/m/Y'), $d['date']->translatedFormat('l'), $d['schedule'],
-            $d['in'] ?? '-', $d['out'] ?? '-', $d['minutes'] !== null ? self::hours($d['minutes']) : '-', $d['note']])->all();
-        $total = ['', '', 'Total jam kerja', '', '', self::hours($data['total']), 'Jam kerja wajib '.self::hours($data['required'])
-            .', selisih '.self::hours($data['total'] - $data['required'], true)];
-        $titles = ['Detail Jam Kerja - '.$user->name.' ('.$month->translatedFormat('F Y').')',
-            'NIP '.$user->nip.' · '.$user->position.' · '.(User::WORK_TYPES[$user->work_type] ?? ''),
-            'Dibuat '.now()->translatedFormat('d F Y H:i').' dari Admin Web SIMPRES'];
-        $pdf = PdfTable::make($titles, $columns, $rows, $total,
-            'Jam kerja dihitung dari check-in sampai check-out. Data diambil dari absensi pegawai dan tidak bisa diubah dari halaman ini.');
+            $d['in'] ?? '-', $d['out'] ?? '-', $d['minutes'] !== null ? self::hm($d['minutes']) : '-', $d['note']])->all();
+        $diff = $data['total'] - $data['required'];
+        $total = ['Total', '', '', '', '', self::hm($data['total']),
+            'Jam wajib '.self::hm($data['required']).' · selisih '.self::hm($diff, true)];
 
-        return $this->pdfResponse($pdf, 'jam-kerja-'.$user->nip.'-'.$month->format('Y-m'));
+        $pdf = PdfTable::make([
+            'org' => 'UPTD Puskesmas Simbang',
+            'title' => 'Rincian Absensi '.$user->name,
+            'subtitle' => 'NIP '.$user->nip.'  ·  '.$user->position.'  ·  '.(User::WORK_TYPES[$user->work_type] ?? '')
+                .'  ·  Periode '.$this->period($month),
+            'columns' => $columns, 'rows' => $rows, 'total' => $total,
+            'note' => 'Jam kerja dihitung dari check-in sampai check-out; '
+                .'data berasal dari absensi pegawai dan tidak bisa diubah dari Admin Web.',
+        ] + $this->footer());
+
+        return $this->pdfResponse($pdf, 'rincian-absensi-'.$user->nip.'-'.$month->format('Y-m'));
     }
 
     /** 401 -> "6 j 41 m"; dengan $signed: "+6 j 41 m" atau "-6 j 41 m". */
@@ -139,62 +148,87 @@ class RecapController extends Controller
         ]);
     }
 
+    /** 401 menit -> "6 jam 41 menit"; dengan $signed: "+6 jam 41 menit" atau "-6 jam 41 menit". Dipakai di PDF dan CSV. */
+    public static function hm(int $minutes, bool $signed = false): string
+    {
+        if ($minutes === 0) {
+            return '0 menit';
+        }
+        $sign = $minutes < 0 ? '-' : ($signed ? '+' : '');
+        $h = intdiv(abs($minutes), 60);
+        $m = abs($minutes) % 60;
+
+        return $sign.trim(($h ? $h.' jam ' : '').($m ? $m.' menit' : ''));
+    }
+
     /**
-     * Isi file unduhan untuk satu laporan. Semua kolom dalam jam (bukan hari).
-     * CSV/Excel: jam desimal (bisa dihitung). PDF: "192 j 16 m" (mudah dibaca).
+     * Isi file unduhan untuk satu laporan. Kolom jam berisi menit (Excel mengubahnya ke format jam:menit).
+     * columns: [judul, lebar Excel, jenis 'text'|'time', lebar PDF, minus berwarna merah].
      */
     private function report(Carbon $month, string $type): array
     {
         $rows = $this->rows($month, $type)->values();
-        $dec = fn (int $minutes) => round($minutes / 60, 2);
-        $base = fn ($row, $i) => [$i + 1, (string) $row->nip, $row->name, (string) $row->position];
         $shifts = $type === 'shift' ? Shift::ordered() : collect();
+        $isShift = $type === 'shift';
 
-        $headers = array_merge(['No', 'NIP', 'Nama', 'Jabatan'], $shifts->map(fn ($s) => 'Jam '.$s->name)->all(),
-            ['Jam kerja wajib', 'Total jam kerja', 'Selisih jam', 'Total terlambat (jam)']);
+        $columns = array_merge(
+            [['No', 5, 'text', 24], ['NIP', 21, 'text', 100], ['Nama', 24, 'text', $isShift ? 100 : 112], ['Jabatan', 27, 'text', $isShift ? 66 : 132]],
+            $shifts->map(fn ($s) => [$s->name, 18, 'time', 58])->all(),
+            [['Jam wajib', 18, 'time', $isShift ? 62 : 92], ['Jam kerja', 18, 'time', $isShift ? 62 : 92],
+                ['Selisih', 18, 'time', $isShift ? 62 : 92, true], ['Terlambat', 16, 'time', $isShift ? 62 : 92]],
+        );
         $minutes = fn ($row) => array_merge($shifts->map(fn ($s) => $row->per_shift[$s->name] ?? 0)->all(),
             [$row->required_minutes, $row->work_minutes, $row->work_minutes - $row->required_minutes, $row->late_minutes]);
-        $totalMinutes = array_merge($shifts->map(fn ($s) => $rows->sum(fn ($r) => $r->per_shift[$s->name] ?? 0))->all(),
-            [$rows->sum('required_minutes'), $rows->sum('work_minutes'), $rows->sum('work_minutes') - $rows->sum('required_minutes'), $rows->sum('late_minutes')]);
 
-        $data = $rows->map(fn ($row, $i) => array_merge($base($row, $i), array_map($dec, $minutes($row))))->all();
-        $total = array_merge(['', '', 'Total', ''], array_map($dec, $totalMinutes));
-        $pdfRows = $rows->map(fn ($row, $i) => array_merge($base($row, $i), $this->readable($minutes($row))))->all();
-        $pdfTotal = array_merge(['', '', 'Total', ''], $this->readable($totalMinutes));
+        $data = $rows->map(fn ($row, $i) => array_merge([$i + 1, (string) $row->nip, $row->name, (string) $row->position], $minutes($row)))->all();
 
-        // Nama shift yang panjang disingkat di PDF (Tengah Malam -> T. Malam) supaya muat di kolom.
-        $isShift = $type === 'shift';
-        $pdfColumns = array_merge([['No', 24, 'R'], ['NIP', 104, 'L'], ['Nama', $isShift ? 112 : 150, 'L'], ['Jabatan', $isShift ? 70 : 130, 'L']],
-            $shifts->map(fn ($s) => [str_replace('Tengah ', 'T. ', $s->name), 58, 'R'])->all(),
-            [['Jam wajib', 62, 'R'], ['Jam kerja', 66, 'R'], ['Selisih', 62, 'R'], ['Terlambat', 58, 'R']]);
-        $widths = array_merge([5, 22, 26, 20], array_fill(0, $shifts->count(), 14), [16, 16, 14, 20]);
-        $note = 'Semua angka dalam jam. Jam kerja = lama dari check-in sampai check-out (tugas lapangan yang diterima dihitung sesuai jam shift). '
-            .'Jam wajib = jumlah jam shift terjadwal yang sudah lewat, tanpa hari libur dan izin yang diterima. Selisih = jam kerja - jam wajib (minus berarti kurang).'
-            .($isShift ? ' Kolom Pagi, Siang, dan seterusnya = jam kerja pada shift itu.' : '');
+        $note = 'Jam kerja = lama dari check-in sampai check-out; tugas lapangan yang diterima '
+            .'dihitung sesuai jam shift. Jam wajib = jam shift terjadwal yang sudah lewat, tanpa hari libur dan izin yang diterima. '
+            .'Selisih minus berarti jam kerja kurang dari jam wajib.'.($isShift ? ' Kolom nama shift = jam kerja pada shift tersebut.' : '');
 
-        return ['headers' => $headers, 'rows' => $data, 'total' => $total, 'pdf_columns' => $pdfColumns,
-            'pdf_rows' => $pdfRows, 'pdf_total' => $pdfTotal, 'xlsx_widths' => $widths, 'note' => $note];
+        return ['columns' => $columns, 'rows' => $data, 'note' => $note];
     }
 
-    /** Menit menjadi teks jam untuk PDF; kolom Selisih (kedua dari belakang) diberi tanda + atau -. */
-    private function readable(array $minutes): array
+    /** Baris CSV: jam ditulis jam:menit, NIP diberi ="..." supaya Excel tidak mengubahnya menjadi 1,98501E+17. */
+    private function csvLine(array $columns, array $row): array
     {
-        $last = count($minutes) - 1;
-
-        return array_map(fn ($m, $i) => self::hours((int) $m, $i === $last - 1), $minutes, array_keys($minutes));
+        return array_map(fn ($v, $c) => match (true) {
+            $c[0] === 'NIP' && $v !== '' => '="'.$v.'"',
+            $c[2] === 'time' => self::hm((int) $v, $c[4] ?? false),
+            default => $v,
+        }, $row, $columns);
     }
 
     private function fileName(Carbon $month, string $type): string
     {
-        return 'rekap-jam-kerja-'.str_replace('_', '-', $type).'-'.$month->format('Y-m');
+        return 'rekap-absensi-'.str_replace('_', '-', $type).'-'.$month->format('Y-m');
     }
 
-    private function titles(Carbon $month, string $type): array
+    /** Kop export: instansi, judul, periode, dan keterangan cetak di kaki halaman. */
+    private function header(Carbon $month, string $type): array
     {
         return [
-            'Rekap Jam Kerja Pegawai '.self::TYPES[$type].' - '.$month->translatedFormat('F Y'),
-            'UPTD Puskesmas Simbang',
-            'Dibuat '.now()->translatedFormat('d F Y H:i').' dari Admin Web SIMPRES',
+            'org' => 'UPTD Puskesmas Simbang',
+            'title' => 'Rekap Absensi Pegawai '.self::TYPES[$type],
+            'subtitle' => 'Periode '.$this->period($month).'  ·  Jam kerja dari check-in sampai check-out',
+        ] + $this->footer();
+    }
+
+    /** "1–30 November 2026"; bulan berjalan sampai hari ini. */
+    private function period(Carbon $month): string
+    {
+        $end = $month->isSameMonth(now()) ? now() : $month->copy()->endOfMonth();
+
+        return '1–'.$end->day.' '.$month->translatedFormat('F Y');
+    }
+
+    private function footer(): array
+    {
+        $now = now();
+
+        return [
+            'printed' => 'Dicetak '.$now->translatedFormat('j F Y').' pukul '.$now->format('H.i').' WITA dari SIMPRES',
+            'place' => 'Simbang, '.$now->translatedFormat('j F Y'),
         ];
     }
 

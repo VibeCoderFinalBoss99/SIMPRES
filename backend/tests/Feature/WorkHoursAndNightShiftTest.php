@@ -64,11 +64,11 @@ class WorkHoursAndNightShiftTest extends TestCase
         $this->assertSame(600, $rows->first()->per_shift['Malam']);
 
         $csv = $this->get('/admin/rekap/csv?month=2026-11&jenis=shift')
-            ->assertHeader('Content-Disposition', 'attachment; filename=rekap-jam-kerja-shift-2026-11.csv')->streamedContent();
-        $this->assertStringContainsString('Jam Malam', $csv);
-        $this->assertStringContainsString('Total jam kerja', $csv);
-        // Jam Malam 10, jam wajib 10, total jam kerja 10, selisih 0, terlambat 0.
-        $this->assertStringContainsString(';0;10;0;10;10;0;0', $csv);
+            ->assertHeader('Content-Disposition', 'attachment; filename=rekap-absensi-shift-2026-11.csv')->streamedContent();
+        $this->assertStringContainsString(';Malam;', $csv);
+        $this->assertStringContainsString('"Jam kerja"', $csv);
+        // Jam Malam 10 jam, jam wajib 10 jam, jam kerja 10 jam, selisih 0, terlambat 0.
+        $this->assertStringContainsString(';"0 menit";"10 jam";"0 menit";"10 jam";"10 jam";"0 menit";"0 menit"', $csv);
 
         // Detail per hari: hanya dilihat (tanpa formulir ubah), berisi jam kerja tanggal itu.
         $detail = $this->get("/admin/rekap/pegawai/{$siti->id}?month=2026-11")->assertOk()

@@ -15,7 +15,7 @@
                     @if ($loop->first)
                         {{-- Radius disimpan di lokasi kerja (sama dengan halaman Lokasi Kerja). --}}
                         <div class="cfg-row stacked">
-                            <label for="radius_m">Radius absensi (meter) <span class="badge green" style="margin-left:6px">dipakai server</span></label>
+                            <label for="radius_m">Radius absensi (meter) @include('admin.info', ['text' => 'Aturan ini diperiksa oleh server SIMPRES saat pegawai absen, jadi tidak bisa diakali dari HP. Perubahan langsung berlaku.'])</label>
                             @if ($location)
                                 <input type="number" id="radius_m" name="radius_m" min="10" max="1000"
                                        value="{{ old('radius_m', $location->radius_m) }}" class="@error('radius_m') is-invalid @enderror">
@@ -31,7 +31,7 @@
                         <div class="cfg-row {{ $type === 'bool' ? '' : 'stacked' }}">
                             <label for="{{ $key }}">
                                 {{ $label }}
-                                <span class="badge green" style="margin-left:6px">dipakai server</span>
+                                @include('admin.info', ['text' => 'Aturan ini diperiksa oleh server SIMPRES saat pegawai absen, jadi tidak bisa diakali dari HP. Perubahan langsung berlaku.'])
                             </label>
                             @if ($type === 'bool')
                                 <label class="switch">

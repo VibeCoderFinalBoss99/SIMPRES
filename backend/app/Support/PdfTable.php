@@ -3,9 +3,11 @@
 namespace App\Support;
 
 /**
- * Membuat PDF berisi satu tabel (A4 mendatar) tanpa package tambahan.
+ * Membuat PDF laporan satu tabel (A4 mendatar) tanpa package tambahan.
  * Memakai huruf Helvetica bawaan PDF, jadi tidak perlu menyematkan file font.
- * Cukup untuk laporan sederhana seperti rekap absensi.
+ *
+ * Tampilan seperti laporan resmi: kop (instansi, judul, keterangan), garis pemisah, tabel dengan baris berselang,
+ * baris total, keterangan, kolom tanda tangan "Mengetahui" di halaman terakhir, dan kaki halaman (waktu cetak, nomor halaman).
  */
 class PdfTable
 {
@@ -15,118 +17,197 @@ class PdfTable
 
     private const M = 36;    // margin
 
-    private const ROW_H = 20;
+    private const ROW_H = 19;
+
+    private const HEAD_H = 24;
+
+    /** Ruang kop (atas) dan kaki halaman (bawah). */
+    private const TOP = 92;
+
+    private const BOTTOM = 34;
+
+    /** Ruang keterangan + tanda tangan di halaman terakhir. */
+    private const SIGN_H = 120;
 
     /** Lebar rata-rata huruf Helvetica (per 1 point ukuran huruf), dipakai untuk memotong teks panjang. */
     private const AVG = 0.52;
 
     private const DIGIT = 0.556;
 
+    private const NAVY = '0.106 0.227 0.541';
+
+    private const INK = '0.12 0.14 0.18';
+
+    private const MUTED = '0.40 0.43 0.48';
+
+    private const RED = '0.75 0.16 0.16';
+
     /**
-     * @param  array<int, string>  $titles  baris 0 = judul, sisanya keterangan kecil
-     * @param  array<int, array{0: string, 1: int, 2: string}>  $columns  [nama, lebar point, 'L' atau 'R']
-     * @param  array<int, array<int, string|int>>  $rows
-     * @param  array<int, string|int>|null  $total  baris total (huruf tebal)
+     * @param  array{
+     *     org: string, title: string, subtitle: string, printed: string, note: string, place: string,
+     *     columns: array<int, array{0: string, 1: int, 2: string, 3?: bool}>,
+     *     rows: array<int, array<int, string|int>>, total: array<int, string|int>|null, row_height?: int
+     * }  $doc  columns: [judul, lebar point, 'L' atau 'R', true = angka minus berwarna merah]
      */
-    public static function make(array $titles, array $columns, array $rows, ?array $total, string $note): string
+    public static function make(array $doc): string
     {
-        $perPage = (int) floor((self::H - 2 * self::M - 70 - 40) / self::ROW_H);
-        $chunks = array_chunk($rows, max(1, $perPage)) ?: [[]];
+        $rh = $doc['row_height'] ?? self::ROW_H;
+        $space = self::H - self::TOP - self::BOTTOM - self::HEAD_H;
+        $perPage = max(1, (int) floor($space / $rh));
+        // Halaman terakhir perlu ruang untuk baris total, keterangan, dan tanda tangan.
+        $lastCapacity = max(1, (int) floor(($space - self::SIGN_H - $rh) / $rh));
+
+        $rows = $doc['rows'];
+        $chunks = [];
+        while (count($rows) > $lastCapacity) {
+            // Halaman penuh, kecuali sisa terakhir: sisakan baris secukupnya untuk halaman bertanda tangan.
+            $take = count($rows) <= $perPage ? count($rows) - $lastCapacity : $perPage;
+            $chunks[] = array_splice($rows, 0, $take);
+        }
+        $chunks[] = $rows;
+
         $pages = [];
         foreach ($chunks as $i => $chunk) {
-            $last = $i === count($chunks) - 1;
-            $pages[] = self::page($titles, $columns, $chunk, $last ? $total : null, $last ? $note : '', $i + 1, count($chunks));
+            $pages[] = self::page($doc, $chunk, $i === count($chunks) - 1, $i + 1, count($chunks));
         }
 
         return self::document($pages);
     }
 
-    private static function page(array $titles, array $columns, array $rows, ?array $total, string $note, int $no, int $count): string
+    private static function page(array $doc, array $rows, bool $last, int $no, int $count): string
     {
-        $s = '';
-        $y = self::H - self::M - 16;
-        $s .= self::text(self::M, $y, $titles[0] ?? '', 16, true, '0.106 0.247 0.561');
-        foreach (array_slice($titles, 1) as $t) {
-            $y -= 16;
-            $s .= self::text(self::M, $y, $t, 10, false, '0.33 0.33 0.33');
-        }
-        $y -= 22;
-
+        $columns = $doc['columns'];
+        $rh = $doc['row_height'] ?? self::ROW_H;
         $width = array_sum(array_column($columns, 1));
-        // Kepala tabel
-        $s .= self::rect(self::M, $y - self::ROW_H, $width, self::ROW_H, '0.106 0.247 0.561');
-        $s .= self::cells($columns, array_column($columns, 0), $y, 9, true, '1 1 1');
-        $y -= self::ROW_H;
+        $left = (self::W - $width) / 2;
+        $right = $left + $width;
+        $s = '';
+
+        // Kop.
+        $y = self::H - self::M - 6;
+        $s .= self::text($left, $y, mb_strtoupper($doc['org']), 9, true, self::MUTED);
+        $s .= self::text($right - self::width('SIMPRES', 9, true), $y, 'SIMPRES', 9, true, self::NAVY);
+        $s .= self::text($left, $y - 22, $doc['title'], 17, true, self::NAVY);
+        $s .= self::text($left, $y - 38, $doc['subtitle'], 9.5, false, self::MUTED);
+        $s .= self::rule($left, $y - 48, $right, 1.4, self::NAVY);
+
+        // Kepala tabel.
+        $y = self::H - self::TOP;
+        $s .= self::rect($left, $y - self::HEAD_H, $width, self::HEAD_H, self::NAVY);
+        $s .= self::cells($columns, array_column($columns, 0), $left, $y, self::HEAD_H, 8.5, true, '1 1 1', false);
+        $y -= self::HEAD_H;
 
         foreach ($rows as $k => $row) {
             if ($k % 2 === 1) {
-                $s .= self::rect(self::M, $y - self::ROW_H, $width, self::ROW_H, '0.933 0.949 0.98');
+                $s .= self::rect($left, $y - $rh, $width, $rh, '0.961 0.969 0.984');
             }
-            $s .= self::cells($columns, $row, $y, 9, false, '0.1 0.1 0.1');
-            $s .= self::line(self::M, $y - self::ROW_H, self::M + $width, $y - self::ROW_H);
-            $y -= self::ROW_H;
+            $s .= self::cells($columns, $row, $left, $y, $rh, 8.5, false, self::INK, true);
+            $s .= self::rule($left, $y - $rh, $right, 0.4, '0.88 0.9 0.94');
+            $y -= $rh;
         }
-        if ($total) {
-            $s .= self::rect(self::M, $y - self::ROW_H, $width, self::ROW_H, '0.86 0.89 0.95');
-            $s .= self::cells($columns, $total, $y, 9, true, '0.1 0.1 0.1');
-            $y -= self::ROW_H;
+
+        if ($last) {
+            if ($doc['total']) {
+                $s .= self::rect($left, $y - $rh - 2, $width, $rh + 2, '0.91 0.93 0.97');
+                $s .= self::rule($left, $y, $right, 1, self::NAVY);
+                $s .= self::cells($columns, $doc['total'], $left, $y, $rh + 2, 8.5, true, self::INK, true);
+                $y -= $rh + 2;
+            }
+            $y = self::note($s, $doc['note'], $left, $y - 14, $width * 0.62);
+            self::signature($s, $doc['place'], $right, max($y, self::BOTTOM + 96));
         }
-        // Catatan dipecah per baris supaya tidak keluar dari kertas.
+
+        // Kaki halaman.
+        $s .= self::rule($left, self::BOTTOM - 4, $right, 0.4, '0.82 0.85 0.9');
+        $s .= self::text($left, self::BOTTOM - 16, $doc['printed'], 7.5, false, self::MUTED);
+        $pageText = "Halaman $no dari $count";
+        $s .= self::text($right - self::width($pageText, 7.5), self::BOTTOM - 16, $pageText, 7.5, false, self::MUTED);
+
+        return $s;
+    }
+
+    /** Keterangan di bawah tabel, dipecah per baris. Mengembalikan posisi y setelahnya. */
+    private static function note(string &$s, string $note, float $x, float $y, float $max): float
+    {
+        if ($note === '') {
+            return $y;
+        }
         $line = '';
-        foreach ($note === '' ? [] : explode(' ', $note) as $word) {
-            if ($line !== '' && self::width($line.' '.$word, 8) > self::W - 2 * self::M) {
-                $y -= 12;
-                $s .= self::text(self::M, $y - 4, $line, 8, false, '0.33 0.33 0.33');
+        foreach (explode(' ', $note) as $word) {
+            if ($line !== '' && self::width($line.' '.$word, 7.5) > $max) {
+                $s .= self::text($x, $y, $line, 7.5, false, self::MUTED);
+                $y -= 11;
                 $line = $word;
             } else {
                 $line = $line === '' ? $word : $line.' '.$word;
             }
         }
-        if ($line !== '') {
-            $s .= self::text(self::M, $y - 16, $line, 8, false, '0.33 0.33 0.33');
-        }
-        $s .= self::text(self::W - self::M - 70, self::M - 14, "Halaman $no dari $count", 8, false, '0.45 0.45 0.45');
+        $s .= self::text($x, $y, $line, 7.5, false, self::MUTED);
 
-        return $s;
+        return $y - 11;
     }
 
-    private static function cells(array $columns, array $values, float $top, int $size, bool $bold, string $color): string
+    /** Kolom tanda tangan di kanan bawah halaman terakhir. Nama dan NIP diisi tangan. */
+    private static function signature(string &$s, string $place, float $right, float $top): void
+    {
+        $x = $right - 190;
+        $s .= self::text($x, $top, $place, 9, false, self::INK);
+        $s .= self::text($x, $top - 13, 'Mengetahui,', 9, false, self::INK);
+        $s .= self::text($x, $top - 26, 'Kepala UPTD Puskesmas Simbang', 9, true, self::INK);
+        $s .= self::rule($x, $top - 76, $x + 170, 0.6, self::INK);
+        $s .= self::text($x, $top - 88, 'NIP.', 8.5, false, self::MUTED);
+    }
+
+    private static function cells(array $columns, array $values, float $x, float $top, float $h, float $size, bool $bold, string $color, bool $tone): string
     {
         $s = '';
-        $x = self::M;
-        foreach ($columns as $i => [$name, $w, $align]) {
-            $text = self::fit((string) ($values[$i] ?? ''), $w - 10, $size);
-            $tx = $align === 'R' ? $x + $w - 5 - self::width($text, $size) : $x + 5;
-            $s .= self::text($tx, $top - self::ROW_H + 6.5, $text, $size, $bold, $color);
+        foreach ($columns as $i => $col) {
+            [, $w, $align] = $col;
+            $value = (string) ($values[$i] ?? '');
+            $c = $tone && ($col[3] ?? false) && str_starts_with($value, '-') ? self::RED : $color;
+            // Teks yang tidak muat dan barisnya cukup tinggi dibagi dua baris ("185 jam" / "30 menit").
+            $lines = [$value];
+            if ($h >= 26 && self::width($value, $size, $bold) > $w - 12 && preg_match('/^(.+?jam)\s+(.+)$/u', $value, $m)) {
+                $lines = [$m[1], $m[2]];
+            }
+            $lineH = $size + 2;
+            $baseline = $top - $h / 2 - $size * 0.35 + (count($lines) - 1) * $lineH / 2;
+            foreach ($lines as $n => $line) {
+                $text = self::fit($line, $w - 12, $size, $bold);
+                $tx = $align === 'R' ? $x + $w - 6 - self::width($text, $size, $bold) : $x + 6;
+                $s .= self::text($tx, $baseline - $n * $lineH, $text, $size, $bold, $c);
+            }
             $x += $w;
         }
 
         return $s;
     }
 
-    private static function width(string $text, int $size): float
+    private static function width(string $text, float $size, bool $bold = false): float
     {
-        return ctype_digit($text) ? strlen($text) * self::DIGIT * $size : mb_strlen($text) * self::AVG * $size;
+        $avg = preg_match('/^[\d:.,+\- ]+$/', $text) ? self::DIGIT : self::AVG;
+
+        return mb_strlen($text) * $avg * $size * ($bold ? 1.06 : 1);
     }
 
     /** Potong teks yang lebih lebar dari kolom, diberi "..." di akhir. */
-    private static function fit(string $text, float $max, int $size): string
+    private static function fit(string $text, float $max, float $size, bool $bold): string
     {
-        if (self::width($text, $size) <= $max) {
+        if (self::width($text, $size, $bold) <= $max) {
             return $text;
         }
-        while ($text !== '' && self::width($text.'...', $size) > $max) {
+        while ($text !== '' && self::width($text.'...', $size, $bold) > $max) {
             $text = mb_substr($text, 0, -1);
         }
 
         return rtrim($text).'...';
     }
 
-    private static function text(float $x, float $y, string $text, int $size, bool $bold, string $color): string
+    private static function text(float $x, float $y, string $text, float $size, bool $bold, string $color): string
     {
         $font = $bold ? 'F2' : 'F1';
 
-        return sprintf("BT %s rg /%s %d Tf %.2F %.2F Td (%s) Tj ET\n", $color, $font, $size, $x, $y, self::esc($text));
+        return sprintf("BT %s rg /%s %.1F Tf %.2F %.2F Td (%s) Tj ET\n", $color, $font, $size, $x, $y, self::esc($text));
     }
 
     private static function rect(float $x, float $y, float $w, float $h, string $color): string
@@ -134,9 +215,9 @@ class PdfTable
         return sprintf("%s rg %.2F %.2F %.2F %.2F re f\n", $color, $x, $y, $w, $h);
     }
 
-    private static function line(float $x1, float $y, float $x2, float $y2): string
+    private static function rule(float $x1, float $y, float $x2, float $width, string $color): string
     {
-        return sprintf("0.75 0.78 0.85 RG 0.5 w %.2F %.2F m %.2F %.2F l S\n", $x1, $y, $x2, $y2);
+        return sprintf("%s RG %.2F w %.2F %.2F m %.2F %.2F l S\n", $color, $width, $x1, $y, $x2, $y);
     }
 
     /** Huruf diubah ke Windows-1252 (WinAnsi), lalu tanda kurung dan garis miring diberi escape. */

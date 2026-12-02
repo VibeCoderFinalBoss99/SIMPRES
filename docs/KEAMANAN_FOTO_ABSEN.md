@@ -58,7 +58,7 @@ Karena itu SIMPRES meminta persetujuan dulu:
 
 ## 4. Di Admin Web
 
-- Foto hanya bisa dibuka dari **Rekap Jam Kerja → Lihat per hari**, dengan tombol **Foto** di jam masuk atau jam pulang.
+- Foto hanya bisa dibuka dari **Rekap Absensi → Lihat per hari**, dengan tombol **Foto** di jam masuk atau jam pulang.
 - Halaman foto berada di dalam grup Admin Web yang mewajibkan **login admin**. Pegawai biasa yang mencoba membuka
   alamat foto langsung dikeluarkan ke halaman masuk.
 - Foto **dimuat hanya saat tombol ditekan**, satu per satu, dan dikosongkan lagi saat jendelanya ditutup.

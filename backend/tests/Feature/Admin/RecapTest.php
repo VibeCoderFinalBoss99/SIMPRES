@@ -70,6 +70,18 @@ class RecapTest extends TestCase
         $this->assertSame(2, $rows['Budi Santoso']->alpa);
     }
 
+    public function test_tanda_i_keterangan_tampil_dan_tanpa_kartu_ringkasan(): void
+    {
+        $response = $this->get('/admin/rekap?month=2026-11')->assertOk();
+        $response->assertSee('class="info-tip', false)
+            ->assertSee('Total jam kerja dikurangi jam wajib', false)
+            ->assertDontSee("@include('admin.info'", false)
+            ->assertDontSee('class="stats"', false);
+
+        $this->get('/admin/konfigurasi')->assertOk()->assertSee('class="info-tip', false)->assertDontSee('>dipakai server<', false);
+        $this->get('/admin/jadwal')->assertOk()->assertSee('class="info-tip', false)->assertDontSee("@include('admin.info'", false);
+    }
+
     public function test_ganti_bulan_data_ikut_berubah(): void
     {
         $rows = $this->get('/admin/rekap?month=2026-10')->assertOk()->assertSee('Oktober 2026')->viewData('rows')->keyBy('name');
@@ -83,49 +95,56 @@ class RecapTest extends TestCase
     {
         $response = $this->get('/admin/rekap/csv?month=2026-11')->assertOk();
 
-        $response->assertHeader('Content-Disposition', 'attachment; filename=rekap-jam-kerja-non-shift-2026-11.csv');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=rekap-absensi-non-shift-2026-11.csv');
         $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
 
         $csv = $response->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
 
         $lines = array_values(array_filter(explode("\n", trim(substr($csv, 3)))));
-        $this->assertSame('No;NIP;Nama;Jabatan;"Jam kerja wajib";"Total jam kerja";"Selisih jam";"Total terlambat (jam)"', $lines[0]);
-        // Semua kolom dalam jam (desimal dengan koma): Siti terlambat 30 menit = 0,5 jam.
-        $this->assertSame('1;"=""199002022015021002""";"Budi Santoso";Perawat;0;0;0;0', $lines[1]);
-        $this->assertSame('2;"=""198501012010012001""";"Siti Aminah";Perawat;0;0;0;0,5', $lines[2]);
+        $this->assertSame('No;NIP;Nama;Jabatan;"Jam wajib";"Jam kerja";Selisih;Terlambat', $lines[0]);
+        // Jam ditulis jelas dalam jam dan menit: Siti terlambat 30 menit.
+        $this->assertSame('1;"=""199002022015021002""";"Budi Santoso";Perawat;"0 menit";"0 menit";"0 menit";"0 menit"', $lines[1]);
+        $this->assertSame('2;"=""198501012010012001""";"Siti Aminah";Perawat;"0 menit";"0 menit";"0 menit";"30 menit"', $lines[2]);
+        // Tanpa baris total: hanya kepala tabel dan data pegawai.
+        $this->assertCount(3, $lines);
     }
 
     public function test_unduh_xlsx_berisi_rekap_dan_total(): void
     {
         $response = $this->get('/admin/rekap/xlsx?month=2026-11')->assertOk();
-        $response->assertHeader('Content-Disposition', 'attachment; filename=rekap-jam-kerja-non-shift-2026-11.xlsx');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=rekap-absensi-non-shift-2026-11.xlsx');
 
         $zip = new \ZipArchive;
         $this->assertTrue($zip->open($response->getFile()->getPathname()));
         $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $styles = $zip->getFromName('xl/styles.xml');
         $this->assertNotFalse($zip->getFromName('xl/workbook.xml'));
         $zip->close();
 
         // NIP disimpan sebagai teks (tidak berubah jadi 1,98501E+17), angka sebagai angka.
         $this->assertStringContainsString('<t xml:space="preserve">198501012010012001</t>', $sheet);
         $this->assertStringContainsString('<t xml:space="preserve">Siti Aminah</t>', $sheet);
-        $this->assertStringContainsString('Rekap Jam Kerja Pegawai Non-shift - November 2026', $sheet);
-        // Baris total dalam jam: wajib 0, kerja 0, selisih 0, terlambat 0,5 jam.
-        $this->assertMatchesRegularExpression('#Total</t></is></c>.*<v>0</v></c>.*<v>0</v></c>.*<v>0</v></c>.*<v>0.5</v></c></row>#', $sheet);
+        $this->assertStringContainsString('Rekap Absensi Pegawai Non-shift', $sheet);
+        $this->assertStringContainsString('Periode 1–20 November 2026', $sheet);
+        // Kolom jam disimpan sebagai waktu Excel (pecahan hari): terlambat 30 menit = 30/1440 hari.
+        $this->assertStringContainsString('<c r="H7" s="10"><v>0.0208333333</v></c>', $sheet);
+        $this->assertStringNotContainsString('Total', $sheet);
+        $this->assertStringContainsString('jam&quot; m &quot;menit', $styles);
     }
 
     public function test_unduh_pdf_berisi_rekap(): void
     {
         $response = $this->get('/admin/rekap/pdf?month=2026-11')->assertOk();
         $response->assertHeader('Content-Type', 'application/pdf');
-        $response->assertHeader('Content-Disposition', 'attachment; filename=rekap-jam-kerja-non-shift-2026-11.pdf');
+        $response->assertHeader('Content-Disposition', 'attachment; filename=rekap-absensi-non-shift-2026-11.pdf');
 
         $pdf = $response->getContent();
         $this->assertStringStartsWith('%PDF-1.4', $pdf);
         $this->assertStringEndsWith("%%EOF\n", $pdf);
         $this->assertStringContainsString('(Siti Aminah) Tj', $pdf);
-        $this->assertStringContainsString('(Rekap Jam Kerja Pegawai Non-shift - November 2026) Tj', $pdf);
+        $this->assertStringContainsString('(Rekap Absensi Pegawai Non-shift) Tj', $pdf);
+        $this->assertStringContainsString('(Kepala UPTD Puskesmas Simbang) Tj', $pdf);
 
         // Posisi tabel xref harus menunjuk tepat ke kata "xref", kalau tidak PDF dianggap rusak.
         preg_match('/startxref\n(\d+)/', $pdf, $m);

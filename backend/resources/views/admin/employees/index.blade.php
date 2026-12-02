@@ -27,8 +27,8 @@
                 <tr>
                     <th>Pegawai</th>
                     <th>NIP</th>
-                    <th>Jenis kerja</th>
-                    <th>Peran &amp; status</th>
+                    <th>Jenis kerja @include('admin.info', ['text' => 'Non-shift selalu shift Pagi Senin-Sabtu. Shift diatur per bulan di menu Roster.', 'pos' => 'below'])</th>
+                    <th>Peran &amp; status @include('admin.info', ['text' => 'Nonaktif = tidak bisa masuk aplikasi. Foto wajah = persetujuan selfie saat absen, diatur pegawai dari aplikasi.', 'pos' => 'below'])</th>
                     <th>Aksi</th>
                 </tr>
                 </thead>
