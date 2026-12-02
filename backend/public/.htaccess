@@ -5,6 +5,18 @@
 
     RewriteEngine On
 
+    # Keamanan: selalu HTTPS. Alamat asli diambil dari THE_REQUEST supaya benar walaupun permintaan sudah
+    # diarahkan ke folder public oleh .htaccess di folder utama. Validasi SSL otomatis (.well-known) dikecualikan.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$ [NC]
+    RewriteCond %{THE_REQUEST} !\s/+\.well-known/
+    RewriteCond %{THE_REQUEST} ^\S+\s+([^?\s]*)
+    RewriteRule ^ https://%{HTTP_HOST}%1 [R=301,L,NE]
+
+    # Versi web untuk iPhone: /app tanpa garis miring diarahkan ke /app/ (dipakai jika Document Root = folder public).
+    RewriteRule ^app$ /app/ [R=301,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
@@ -22,4 +34,21 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
+</IfModule>
+
+# Keamanan: file tersembunyi dan pengaturan PHP tidak boleh dibuka dari browser.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Keamanan: header untuk browser (Admin Web dan web pegawai).
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    # Web pegawai butuh kamera (selfie) dan lokasi (absen); mikrofon tidak dipakai.
+    Header always set Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
+    Header always set Strict-Transport-Security "max-age=15552000" "expr=%{HTTPS} == 'on'"
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
 </IfModule>
