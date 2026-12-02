@@ -185,6 +185,14 @@ Minggu pengujian fitur dan perbaikan bug.
 - Sakelar di halaman Konfigurasi menampilkan dua bulatan.
 - Keterangan tanda **i** di kolom Detail Rekap Absensi terpotong di tepi tabel.
 
+## [0.5.4] – 3 Desember 2026
+
+### Ditambah
+- **Nomor WhatsApp diisi sendiri** di Profil > Pengaturan & tampilan > Nomor WhatsApp (aplikasi Android dan web). Nomor ini dipakai untuk mengirim kode lupa kata sandi. Hanya bisa diisi setelah login, supaya orang lain tidak bisa mengganti nomor tujuan kode.
+
+### Diperbaiki
+- Buku panduan Admin dan Pegawai: nomor kotak merah sekarang sama persis dengan nomor langkah (tidak ada lagi nomor dobel atau yang hilang).
+
 ## [0.5.3] – 3 Desember 2026
 
 ### Ditambah

@@ -23,7 +23,7 @@ OUT = ROOT / 'backend' / 'public' / 'panduan'
 FONTS = ROOT / 'backend' / 'public' / 'fonts'
 LOGO = ROOT / 'docs' / 'logo.png'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-VERSION = '0.5.3'
+VERSION = '0.5.4'
 DATE = 'Desember 2026'
 MARKS = json.loads((SHOTS / 'marks.json').read_text(encoding='utf-8')) if (SHOTS / 'marks.json').exists() else {}
 
