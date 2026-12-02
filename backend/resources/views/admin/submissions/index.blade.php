@@ -4,11 +4,13 @@
 @section('subtitle', 'Periksa izin, koreksi, dan tugas lapangan. Setiap keputusan tercatat di audit log.')
 
 @php
-    $labels = ['izin' => 'Izin', 'koreksi' => 'Koreksi', 'tugas' => 'Tugas Lapangan'];
+    $labels = ['semua' => 'Semua', 'izin' => 'Izin', 'koreksi' => 'Koreksi', 'tugas' => 'Tugas Lapangan'];
     $typeNames = ['izin_keluar' => 'Izin keluar jam kerja', 'sakit' => 'Izin Sakit', 'cuti' => 'Cuti', 'lainnya' => 'Izin keperluan lain'];
     $statusText = fn ($s) => $s === 'menunggu' ? 'Menunggu Konfirmasi' : ucfirst($s);
     $initials = fn ($name) => collect(explode(' ', $name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
     $selected = $selected ?? $items->first();
+    $typeOf = fn ($item) => \App\Http\Controllers\Admin\SubmissionController::typeOf($item);
+    $kindNames = ['izin' => 'Izin', 'koreksi' => 'Koreksi', 'tugas' => 'Tugas lapangan'];
 @endphp
 
 @section('content')
@@ -35,15 +37,19 @@
     <div class="grid-split">
         <div class="card flush review-list">
             @forelse ($items as $item)
-                <a href="{{ route('admin.pengajuan.show', [$type, $item->id]) }}?status={{ $status }}"
-                   class="review-item {{ $selected && $selected->id === $item->id ? 'active' : '' }}">
+                @php $kind = $typeOf($item); @endphp
+                <a href="{{ route('admin.pengajuan.show', [$kind, $item->id]) }}?status={{ $status }}{{ $type === 'semua' ? '&jenis=semua' : '' }}"
+                   class="review-item {{ $selected && $selected->id === $item->id && $typeOf($selected) === $kind ? 'active' : '' }}">
                     <span class="avatar">{{ $initials($item->user->name) }}</span>
                     <span class="grow">
                         <strong>{{ $item->user->name }}</strong>
                         <span class="meta" style="display:block">
-                            @if ($type === 'izin')
+                            @if ($type === 'semua' && $kind === 'tugas')
+                                {{ $kindNames[$kind] }} ·
+                            @endif
+                            @if ($kind === 'izin')
                                 {{ $typeNames[$item->type] }} · {{ $item->start_date->format('d/m/Y') }}@unless ($item->end_date->isSameDay($item->start_date)) - {{ $item->end_date->format('d/m/Y') }}@endunless
-                            @elseif ($type === 'koreksi')
+                            @elseif ($kind === 'koreksi')
                                 Koreksi {{ $item->date->format('d/m/Y') }} · Masuk {{ $item->corrected_check_in ? substr($item->corrected_check_in, 0, 5) : '-' }}, pulang {{ $item->corrected_check_out ? substr($item->corrected_check_out, 0, 5) : '-' }}
                             @else
                                 {{ $item->location_name }} · {{ $item->date->format('d/m/Y') }}
@@ -63,7 +69,7 @@
 
         <div>
             @if ($selected)
-                @include('admin.submissions.detail', ['item' => $selected])
+                @include('admin.submissions.detail', ['item' => $selected, 'type' => $typeOf($selected)])
             @else
                 <div class="card empty">Pilih pengajuan di sebelah kiri untuk melihat detailnya.</div>
             @endif

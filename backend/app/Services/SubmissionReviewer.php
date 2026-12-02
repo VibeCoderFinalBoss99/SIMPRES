@@ -46,6 +46,10 @@ class SubmissionReviewer
                 $this->applyCorrection($submission);
             }
 
+            if ($status === 'diterima' && $submission instanceof FieldDuty) {
+                $this->recordFieldDutyCheckIn($submission);
+            }
+
             return $this->notifyEmployee($submission, $status, $note);
         });
 
@@ -79,6 +83,34 @@ class SubmissionReviewer
             'body' => "{$detail} {$status} oleh admin.".($note ? " Catatan: {$note}" : ''),
             'data' => ['submission_type' => $type, 'submission_id' => $submission->id, 'status' => $status],
         ]);
+    }
+
+    /**
+     * Tugas lapangan yang diterima dicatat sebagai check-in pada tanggal tugas, supaya di aplikasi tombolnya
+     * berubah menjadi check-out. Jam masuk = waktu laporan dikirim (atau jam masuk shift jika laporan dikirim
+     * di hari lain), status terlambat dihitung dari jadwal. Absensi yang sudah punya check-in tidak diubah.
+     */
+    private function recordFieldDutyCheckIn(FieldDuty $duty): void
+    {
+        $date = $duty->date->toDateString();
+        $schedule = $this->validator->scheduleFor($duty->user, $date);
+        $attendance = Attendance::where('user_id', $duty->user_id)->whereDate('date', $date)->first();
+        if ($attendance?->check_in_at) {
+            return;
+        }
+
+        $checkIn = $duty->created_at->isSameDay($duty->date) ? $duty->created_at->copy()
+            : Carbon::parse($date.' '.($schedule?->shift?->start_time ?? '08:00:00'));
+        [$status, $lateMinutes] = $this->validator->lateStatus($schedule, $checkIn);
+
+        ($attendance ?? new Attendance(['user_id' => $duty->user_id, 'date' => $date, 'source' => 'online']))->fill([
+            'schedule_id' => $schedule?->id,
+            'check_in_at' => $checkIn,
+            'check_in_lat' => $duty->latitude,
+            'check_in_lng' => $duty->longitude,
+            'status' => $status,
+            'late_minutes' => $lateMinutes,
+        ])->save();
     }
 
     /**

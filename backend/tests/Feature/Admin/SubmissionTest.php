@@ -75,6 +75,24 @@ class SubmissionTest extends TestCase
         $this->get('/admin/pengajuan?jenis=tugas&status=semua')->assertOk()->assertSee('Posyandu Melati');
     }
 
+    public function test_tab_semua_menampilkan_ketiga_jenis_pengajuan(): void
+    {
+        $this->sitiSubmitsSickLeave();
+        $correction = AttendanceCorrection::create(['user_id' => $this->siti->id, 'date' => '2026-11-17', 'corrected_check_out' => '14:00:00', 'reason' => 'Lupa absen pulang', 'status' => 'menunggu']);
+        FieldDuty::create(['user_id' => $this->siti->id, 'date' => '2026-11-17', 'location_name' => 'Posyandu Melati', 'description' => 'Imunisasi', 'photo_path' => 'tugas-lapangan/a.jpg', 'status' => 'menunggu']);
+        $this->asAdmin();
+
+        // Tab Semua jadi tab pertama dan bawaan; jumlah menunggu = gabungan ketiga jenis.
+        $this->get('/admin/pengajuan')->assertOk()
+            ->assertSeeInOrder(['Semua', '3 menunggu', 'Izin'])
+            ->assertSee('Izin Sakit')->assertSee('pulang 14:00')->assertSee('Posyandu Melati')
+            ->assertSee("/admin/pengajuan/koreksi/{$correction->id}?status=menunggu&amp;jenis=semua", false);
+
+        // Detail dari tab Semua: daftar kiri tetap berisi semua jenis.
+        $this->get("/admin/pengajuan/koreksi/{$correction->id}?jenis=semua")->assertOk()
+            ->assertSee('Lupa absen pulang')->assertSee('Posyandu Melati')->assertSee('Izin Sakit');
+    }
+
     public function test_lampiran_bisa_dibuka_dari_halaman_detail(): void
     {
         $id = $this->sitiSubmitsSickLeave();

@@ -246,9 +246,15 @@ function monthHours(data, today) {
         const d = new Date(s.date + 'T00:00:00');
         const leave = data.leaveOn(d);
         const onLeave = data.attendances[s.date]?.status === 'izin' || (leave && leave.status === 'diterima' && leave.type !== 'izin_keluar');
-        if (d < today && !s.is_day_off && !s.holiday && s.shift && !onLeave) required += shiftMinutes(s.shift.start_time, s.shift.end_time);
+        if (d < today && !s.is_day_off && !s.holiday && s.shift && !onLeave) required += countedMinutes(d, shiftMinutes(s.shift.start_time, s.shift.end_time));
     });
     return { worked, required };
+}
+
+/** Batas jam kerja yang dihitung per hari untuk Non-shift: Jumat 5 jam, hari lain 7 jam (40 jam per minggu), sama dengan server. */
+function countedMinutes(d, minutes) {
+    if (Session.user?.work_type !== 'non_shift') return minutes;
+    return Math.min(minutes, d.getDay() === 5 ? 300 : 420);
 }
 
 /** Kotak besar "Total jam kerja" (sama dengan addHoursBanner di Android): angka utama rekap pegawai. */

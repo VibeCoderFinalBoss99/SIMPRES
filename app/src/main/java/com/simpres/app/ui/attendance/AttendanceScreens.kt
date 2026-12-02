@@ -57,6 +57,8 @@ object AttendanceFlow {
     var distanceM: Double? = null
     var accuracyM: Double? = null
     var location: Location? = null
+    /** Hari ini tugas lapangan yang sudah diterima admin: check-out dari lokasi tugas, wajib dengan foto. */
+    var fieldDuty = false
 }
 
 /** Zoom dan geseran peta yang dipilih pegawai. Pan dalam piksel gambar peta pada zoom itu. */
@@ -168,13 +170,28 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
             selfie = withContext(Dispatchers.IO) {
                 if (ok) runCatching { Selfie.compress(ctx) }.getOrNull() else null.also { Selfie.file(ctx).delete() }
             }
-            if (selfie == null) toast(R.string.selfie_skipped)
+            if (selfie == null) return@launch skipped()
             selfieDone = true
             start()
         }
     }
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) openSelfie() else { toast(R.string.selfie_skipped); selfieDone = true; start() }
+        if (granted) openSelfie() else skipped()
+    }
+
+    /** Check-out tugas lapangan: foto wajib (tanpa pilihan "tanpa foto" dan tanpa dialog persetujuan selfie). */
+    private val dutyPhoto get() = kind == AttendanceFlow.CHECK_OUT && AttendanceFlow.fieldDuty
+
+    /** Foto tidak diambil: absen biasa lanjut tanpa foto, check-out tugas lapangan menunggu pegawai mencoba lagi. */
+    private fun skipped() {
+        if (dutyPhoto) {
+            showStatus(getString(R.string.duty_photo_required), retry = true)
+            alert(getString(R.string.duty_photo_required))
+            return
+        }
+        toast(R.string.selfie_skipped)
+        selfieDone = true
+        start()
     }
 
     override fun onReady(view: View) {
@@ -209,6 +226,7 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
         val user = Session.user
         val prefs = requireContext().getSharedPreferences("simpres_selfie", android.content.Context.MODE_PRIVATE)
         when {
+            dutyPhoto -> openSelfieWithPermission()
             user == null -> { selfieDone = true; start() }
             user.photoConsent -> openSelfieWithPermission()
             prefs.getBoolean("declined_${user.id}", false) -> { selfieDone = true; start() }
@@ -238,9 +256,8 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
     }
 
     private fun openSelfie() {
-        showStatus(getString(R.string.selfie_taking), retry = false)
-        runCatching { selfieCamera.launch(Selfie.uri(requireContext())) }
-            .onFailure { toast(R.string.selfie_skipped); selfieDone = true; start() }
+        showStatus(getString(if (dutyPhoto) R.string.duty_photo_taking else R.string.selfie_taking), retry = false)
+        runCatching { selfieCamera.launch(Selfie.uri(requireContext())) }.onFailure { skipped() }
     }
 
     /** Field LocationBody untuk kiriman multipart (boolean ditulis 1/0 supaya lolos validasi Laravel). */

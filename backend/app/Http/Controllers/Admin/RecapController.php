@@ -184,7 +184,8 @@ class RecapController extends Controller
 
         $note = 'Jam kerja = lama dari check-in sampai check-out; tugas lapangan yang diterima '
             .'dihitung sesuai jam shift. Jam wajib = jam shift terjadwal yang sudah lewat, tanpa hari libur dan izin yang diterima. '
-            .'Selisih minus berarti jam kerja kurang dari jam wajib.'.($isShift ? ' Kolom nama shift = jam kerja pada shift tersebut.' : '');
+            .'Selisih minus berarti jam kerja kurang dari jam wajib.'.($isShift ? ' Kolom nama shift = jam kerja pada shift tersebut.'
+                : ' Non-shift: jam kerja dan jam wajib dihitung paling banyak 7 jam per hari (Jumat 5 jam), 40 jam per minggu.');
 
         return ['columns' => $columns, 'rows' => $data, 'note' => $note];
     }
@@ -270,12 +271,17 @@ class RecapController extends Controller
                 COALESCE(SUM(a.status = 'izin'), 0) AS izin,
                 COALESCE(SUM(a.status = 'alpa'), 0) AS alpa,
                 COALESCE(SUM(a.late_minutes), 0) AS late_minutes,
-                COALESCE(SUM(CASE WHEN a.check_in_at IS NOT NULL AND a.check_out_at IS NOT NULL
-                    THEN TIMESTAMPDIFF(MINUTE, a.check_in_at, a.check_out_at) ELSE 0 END), 0) AS work_minutes,
                 COALESCE(SUM(a.check_in_at IS NOT NULL AND a.check_out_at IS NULL AND a.date < ?), 0) AS no_checkout", [now()->toDateString()])
             ->get();
 
         $totals = $this->scheduleTotals($rows->pluck('id'), $start, min($end, now()->subDay()->toDateString()));
+
+        // Jam kerja dihitung per hari supaya batas harian Non-shift (7 jam, Jumat 5 jam) bisa diterapkan.
+        $worked = DB::table('attendances')->whereIn('user_id', $rows->pluck('id'))->whereBetween('date', [$start, $end])
+            ->whereNotNull('check_in_at')->whereNotNull('check_out_at')
+            ->selectRaw('user_id, date, TIMESTAMPDIFF(MINUTE, check_in_at, check_out_at) AS minutes')
+            ->get()->groupBy('user_id')
+            ->map(fn ($items) => $items->sum(fn ($a) => User::countedMinutes($type, Carbon::parse($a->date), (int) $a->minutes)));
 
         $perShift = DB::table('attendances as a')
             ->join('schedules as s', 's.id', '=', 'a.schedule_id')
@@ -289,10 +295,11 @@ class RecapController extends Controller
             ->get()
             ->groupBy('user_id');
 
-        return $rows->map(function ($row) use ($totals, $perShift) {
-            foreach (['hadir', 'terlambat', 'izin', 'alpa', 'late_minutes', 'work_minutes', 'no_checkout'] as $column) {
+        return $rows->map(function ($row) use ($totals, $perShift, $worked) {
+            foreach (['hadir', 'terlambat', 'izin', 'alpa', 'late_minutes', 'no_checkout'] as $column) {
                 $row->$column = (int) $row->$column;
             }
+            $row->work_minutes = (int) ($worked[$row->id] ?? 0);
             $t = $totals[$row->id] ?? ['missing' => 0, 'required' => 0, 'field_days' => 0, 'field_minutes' => 0];
             $row->lapangan = $t['field_days'];
             $row->hadir += $t['field_days'];
@@ -338,7 +345,7 @@ class RecapController extends Controller
                 if ($schedule->is_day_off || $status === 'izin') {
                     continue;
                 }
-                $minutes = $schedule->shift?->minutes() ?? 0;
+                $minutes = User::countedMinutes($user->work_type, Carbon::parse($date), $schedule->shift?->minutes() ?? 0);
                 // Tugas lapangan yang diterima selalu dihitung bekerja, walaupun sebelum tanggal akun dibuat.
                 if ($status === null && isset($duties[$user->id][$date])) {
                     $t['field_days']++;
@@ -393,10 +400,12 @@ class RecapController extends Controller
                 $counts['izin']++;
             } elseif ($a && $a->check_in_at) {
                 $counts['masuk']++;
-                if ($a->check_out_at) {
-                    $minutes = (int) floor($a->check_in_at->diffInMinutes($a->check_out_at));
-                }
+                $actual = $a->check_out_at ? (int) floor($a->check_in_at->diffInMinutes($a->check_out_at)) : null;
+                $minutes = $actual === null ? null : User::countedMinutes($user->work_type, $d, $actual);
                 $note = $a->status === 'terlambat' ? 'Terlambat '.$a->late_minutes.' menit' : 'Tepat waktu';
+                if ($actual !== null && $minutes < $actual) {
+                    $note .= ', dihitung maks. '.self::hm($minutes);
+                }
                 if ($a->status === 'terlambat') {
                     $counts['terlambat']++;
                 }
@@ -404,7 +413,7 @@ class RecapController extends Controller
                     $note .= $date < $today ? ', belum check-out' : ', sedang bekerja';
                 }
             } elseif (isset($duties[$date])) {
-                $minutes = $shift?->minutes();
+                $minutes = $shift ? User::countedMinutes($user->work_type, $d, $shift->minutes()) : null;
                 $note = 'Tugas lapangan: '.$duties[$date]->location_name;
                 $counts['lapangan']++;
             } elseif ($shift && $past) {
@@ -415,7 +424,7 @@ class RecapController extends Controller
             }
 
             if ($shift && $past && ! ($a && $a->status === 'izin')) {
-                $sum['required'] += $shift->minutes();
+                $sum['required'] += User::countedMinutes($user->work_type, $d, $shift->minutes());
             }
             $sum['total'] += $minutes ?? 0;
             $sum['late'] += $a?->late_minutes ?? 0;

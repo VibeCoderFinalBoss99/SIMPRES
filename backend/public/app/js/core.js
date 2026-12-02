@@ -7,7 +7,7 @@
 
 const API_URL = new URL('../api/', location.href).href;
 /** Versi tampilan web (sama dengan versi aplikasi Android). */
-const WEB_VERSION = '0.5.0';
+const WEB_VERSION = '0.5.1';
 
 // ------------------------------------------------------------------ teks dan ikon dari res Android
 /** getString(R.string.x, a, b) dengan format %1$s / %d / %s seperti Android. */

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\FieldDuty;
 use App\Support\Settings;
 use App\Models\LeaveRequest;
 use App\Models\Schedule;
@@ -122,7 +123,12 @@ class AttendanceValidator
             return $this->reject('Anda sudah check-out hari ini.', $distance);
         }
 
-        if ($error = $this->locationError($location, $distance, $accuracy, $isMock, $isEmulator)) {
+        // Hari tugas lapangan yang sudah diterima admin: check-out boleh dari lokasi tugas (di luar radius),
+        // cukup dengan foto saat pulang. Lokasi palsu dan emulator tetap ditolak.
+        $fieldDuty = $this->hasFieldDuty($user, $attendance->date->toDateString());
+        $error = $fieldDuty ? $this->fakeLocationError($accuracy, $isMock, $isEmulator)
+            : $this->locationError($location, $distance, $accuracy, $isMock, $isEmulator);
+        if ($error) {
             return $this->reject($error, $distance);
         }
 
@@ -134,6 +140,7 @@ class AttendanceValidator
             'late_minutes' => $attendance->late_minutes,
             'schedule_id' => $attendance->schedule_id,
             'attendance' => $attendance,
+            'field_duty' => $fieldDuty,
         ];
     }
 
@@ -232,6 +239,25 @@ class AttendanceValidator
         $distance = $this->distanceMeters((float) $location->latitude, (float) $location->longitude, $lat, $lng);
 
         return round($distance, 1);
+    }
+
+    /** Tugas lapangan yang sudah diterima admin pada tanggal kerja itu. */
+    public function hasFieldDuty(User $user, string $date): bool
+    {
+        return FieldDuty::where('user_id', $user->id)->where('status', 'diterima')->whereDate('date', $date)->exists();
+    }
+
+    /** Pemeriksaan lokasi palsu dan emulator saja (tanpa radius), untuk check-out tugas lapangan. */
+    private function fakeLocationError(float $accuracy, bool $isMock, bool $isEmulator): ?string
+    {
+        if ($isMock && Settings::get('reject_mock')) {
+            return 'Terdeteksi lokasi palsu (fake GPS). Matikan aplikasi lokasi palsu lalu coba lagi.';
+        }
+        if ($isEmulator && Settings::get('reject_emulator')) {
+            return 'Absen ditolak: aplikasi berjalan di emulator, bukan di HP asli.';
+        }
+
+        return $accuracy <= 0 ? 'Terdeteksi lokasi palsu (akurasi GPS tidak wajar). Matikan aplikasi lokasi palsu lalu coba lagi.' : null;
     }
 
     private function locationError(?WorkLocation $location, ?float $distance, float $accuracy, bool $isMock, bool $isEmulator = false): ?string

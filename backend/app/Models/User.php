@@ -101,6 +101,27 @@ class User extends Authenticatable
         return $result;
     }
 
+    /**
+     * Batas menit kerja yang dihitung per hari (revisi klien): Non-shift Senin-Kamis dan Sabtu 7 jam, Jumat 5 jam,
+     * jadi paling banyak 40 jam per minggu. Pegawai shift tidak dibatasi.
+     */
+    public static function dailyCap(?string $workType, \DateTimeInterface $date): ?int
+    {
+        if ($workType !== 'non_shift') {
+            return null;
+        }
+
+        return Carbon::instance($date)->isFriday() ? 300 : 420;
+    }
+
+    /** Menit kerja yang dihitung untuk rekap: menit sebenarnya, dipotong batas harian Non-shift. */
+    public static function countedMinutes(?string $workType, \DateTimeInterface $date, int $minutes): int
+    {
+        $cap = self::dailyCap($workType, $date);
+
+        return $cap === null ? $minutes : min($minutes, $cap);
+    }
+
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);

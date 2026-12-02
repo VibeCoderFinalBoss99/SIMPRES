@@ -131,6 +131,7 @@ function showPlaceholders(view) {
 
 function showToday(view, ctx, t) {
     ctx.current = t;
+    AttendanceFlow.fieldDuty = !!t.field_duty;
     const s = t.schedule;
     setText(find(view, 'tvShift'), !s ? S('today_no_schedule') : s.is_day_off ? S('today_day_off')
         : `${s.shift || 'Jadwal'} · ${Format.clock(s.start_time)}–${Format.clock(s.end_time)}`);

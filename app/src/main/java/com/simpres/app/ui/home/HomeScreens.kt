@@ -209,6 +209,7 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
 
     private fun showToday(view: View, t: Today) {
         current = t
+        AttendanceFlow.fieldDuty = t.fieldDuty
         view.findViewById<TextView>(R.id.tvShift).text = when {
             t.schedule == null -> getString(R.string.today_no_schedule)
             t.schedule.isDayOff -> getString(R.string.today_day_off)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use App\Services\AttendanceValidator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,8 +32,9 @@ class AttendanceResource extends JsonResource
             'has_check_out_photo' => $this->check_out_photo_path !== null,
             'client_uuid' => $this->client_uuid,
             // Lama kerja dan pulang lebih cepat, dihitung dari jam absen dan jadwal hari itu.
+            // Non-shift dibatasi 7 jam per hari (Jumat 5 jam), sama dengan rekap admin.
             'work_minutes' => $this->check_in_at && $this->check_out_at
-                ? (int) floor($this->check_in_at->diffInMinutes($this->check_out_at)) : null,
+                ? User::countedMinutes($this->user?->work_type, $this->date, (int) floor($this->check_in_at->diffInMinutes($this->check_out_at))) : null,
             'early_leave_minutes' => $this->earlyLeave(),
         ];
     }

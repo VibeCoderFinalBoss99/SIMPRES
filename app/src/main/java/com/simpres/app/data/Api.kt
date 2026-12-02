@@ -99,6 +99,8 @@ data class Today(
     @SerializedName("has_checked_in") val hasCheckedIn: Boolean,
     @SerializedName("has_checked_out") val hasCheckedOut: Boolean,
     val attendance: Attendance?,
+    /** Tugas lapangan diterima admin hari ini: sudah tercatat check-in, check-out dari lokasi tugas wajib foto. */
+    @SerializedName("field_duty") val fieldDuty: Boolean = false,
 )
 
 data class Shift(

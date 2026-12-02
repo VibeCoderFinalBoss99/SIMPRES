@@ -528,4 +528,9 @@
     <string name="remind_in_body">%1$s. Jam masuk pukul %2$s, jangan lupa check-in setelah tiba di tempat kerja.</string>
     <string name="remind_out_title">Pengingat check-out</string>
     <string name="remind_out_body">%1$s. Sudah pukul %2$s, jangan lupa check-out sebelum pulang supaya jam kerja hari ini terhitung.</string>
+    <!-- Check-out tugas lapangan: foto wajib. -->
+    <string name="duty_photo_taking">Ambil foto saat pulang dari lokasi tugas…</string>
+    <string name="duty_photo_title">Foto check-out tugas lapangan</string>
+    <string name="duty_photo_body">Hari ini Anda tugas lapangan. Tekan Ambil Foto untuk foto saat pulang, lalu check-out langsung tercatat tanpa menunggu admin.</string>
+    <string name="duty_photo_required">Check-out tugas lapangan wajib dengan foto. Tekan Coba lagi untuk mengambil foto.</string>
 </resources>

@@ -59,7 +59,7 @@
                     <th class="num">Total jam kerja @include('admin.info', ['text' => 'Lama dari check-in sampai check-out. Hari tanpa check-out belum dihitung sampai Koreksi Absensi diterima.', 'pos' => 'below'])</th>
                     <th class="num">Selisih @include('admin.info', ['text' => 'Total jam kerja dikurangi jam wajib. Merah berarti jam kerja kurang dari yang wajib.', 'pos' => 'below'])</th>
                     <th class="num">Terlambat @include('admin.info', ['text' => 'Jumlah semua menit terlambat dari jam masuk shift.', 'pos' => 'below'])</th>
-                    <th class="num">Detail @include('admin.info', ['text' => 'Lihat jam masuk, jam pulang, jam kerja, dan foto wajah setiap tanggal.', 'pos' => 'left'])</th>
+                    <th class="num">Detail @include('admin.info', ['text' => 'Lihat jam masuk, jam pulang, jam kerja, dan foto wajah setiap tanggal.', 'pos' => 'left below'])</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -99,7 +99,8 @@
             Total jam kerja = lama dari check-in sampai check-out (tugas lapangan yang diterima dihitung sesuai jam shift; hari tanpa check-out tidak dihitung).
             Jam wajib = jumlah jam shift terjadwal yang sudah lewat, tanpa hari libur dan izin yang diterima.
             Selisih minus berarti jam kerja kurang.
-            @if ($isShift) Kolom Pagi, Siang, Malam, dan Tengah Malam = jam kerja pada shift itu. @endif
+            @if ($isShift) Kolom Pagi, Siang, Malam, dan Tengah Malam = jam kerja pada shift itu.
+            @else Non-shift: jam kerja dan jam wajib dihitung paling banyak 7 jam per hari (Jumat 5 jam), jadi 40 jam per minggu. @endif
         </div>
     </div>
 @endsection

@@ -173,10 +173,14 @@ Minggu pengujian fitur dan perbaikan bug.
 ### Ditambah
 - **Pengingat absen di HP:** notifikasi 15 menit sebelum jam masuk jika belum check-in, dan tepat di jam pulang jika sudah check-in tetapi belum check-out. Status dicek ulang ke server sebelum muncul, shift malam yang selesai besok pagi ikut dihitung, dan waktu memakai WITA walaupun zona waktu HP salah.
 - Admin Web: tanda **i** dengan keterangan di setiap fitur utama.
+- Review & Persetujuan: tab **Semua** yang menampilkan izin, koreksi, dan tugas lapangan sekaligus (jadi tab bawaan).
 
 ### Diubah
 - Menu Rekap Jam Kerja menjadi **Rekap Absensi** (isi tetap jam kerja), tanpa kartu ringkasan.
 - Export Excel, PDF, dan CSV didesain ulang: kop, periode, jam ditulis "x jam y menit", PDF dengan kolom tanda tangan.
+- **Tugas lapangan yang diterima admin dicatat sebagai check-in** (jam masuk = waktu laporan dikirim), jadi tombol di aplikasi berubah menjadi Check-out. Check-out dari lokasi tugas tanpa konfirmasi admin, cukup dengan foto saat pulang (wajib). Lokasi palsu tetap ditolak.
+- **Batas jam kerja Non-shift (revisi klien):** jam kerja yang dihitung paling banyak 7 jam per hari Senin–Kamis dan Sabtu, 5 jam pada Jumat (40 jam per minggu). Berlaku di rekap, export, aplikasi, dan pesan check-out. Pegawai shift tidak dibatasi.
 
 ### Diperbaiki
 - Sakelar di halaman Konfigurasi menampilkan dua bulatan.
+- Keterangan tanda **i** di kolom Detail Rekap Absensi terpotong di tepi tabel.

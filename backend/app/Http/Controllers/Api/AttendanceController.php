@@ -7,6 +7,7 @@ use App\Http\Requests\CheckInRequest;
 use App\Http\Requests\CheckOutRequest;
 use App\Http\Resources\AttendanceResource;
 use App\Models\Attendance;
+use App\Models\User;
 use App\Services\AttendancePhoto;
 use App\Services\AttendanceValidator;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -38,6 +39,8 @@ class AttendanceController extends Controller
                 ] : null,
                 'has_checked_in' => (bool) $attendance?->check_in_at,
                 'has_checked_out' => (bool) $attendance?->check_out_at,
+                // Tugas lapangan diterima admin: check-out boleh dari lokasi tugas, wajib dengan foto.
+                'field_duty' => $this->validator->hasFieldDuty($user, $today),
                 'attendance' => $attendance ? new AttendanceResource($attendance) : null,
             ],
         ]);
@@ -128,13 +131,23 @@ class AttendanceController extends Controller
         }
 
         $attendance = $result['attendance'];
+        // Check-out tugas lapangan wajib foto (bukti pulang dari lokasi tugas), disimpan tanpa perlu persetujuan selfie.
+        if ($result['field_duty']) {
+            if (! $request->hasFile('photo')) {
+                return response()->json([
+                    'message' => 'Check-out tugas lapangan wajib dengan foto. Ambil foto saat pulang lalu kirim lagi.',
+                    'distance_m' => $result['distance_m'],
+                ], 422);
+            }
+            $dutyPhoto = AttendancePhoto::store($request->file('photo'));
+        }
         $attendance->update([
             'check_out_at' => now(),
             'check_out_lat' => $request->latitude,
             'check_out_lng' => $request->longitude,
             'check_out_accuracy_m' => $request->accuracy,
             'check_out_distance_m' => $result['distance_m'],
-            'check_out_photo_path' => $this->photo($request) ?? $attendance->check_out_photo_path,
+            'check_out_photo_path' => ($result['field_duty'] ? $dutyPhoto : $this->photo($request)) ?? $attendance->check_out_photo_path,
         ]);
 
         $early = $this->validator->earlyLeaveMinutes(
@@ -143,10 +156,12 @@ class AttendanceController extends Controller
         );
 
         $worked = (int) floor($attendance->check_in_at->diffInMinutes($attendance->check_out_at));
+        $counted = User::countedMinutes($request->user()->work_type, $attendance->date, $worked);
 
         return response()->json([
             'message' => $early > 0 ? "Check-out berhasil. Anda pulang {$early} menit lebih cepat dari jadwal." : 'Check-out berhasil.',
-            'work_info' => 'Hari ini Anda bekerja '.self::duration($worked).'.',
+            'work_info' => 'Hari ini Anda bekerja '.self::duration($worked)
+                .($counted < $worked ? ', yang dihitung '.self::duration($counted).' (batas jam kerja Non-shift).' : '.'),
             'data' => new AttendanceResource($attendance),
         ]);
     }

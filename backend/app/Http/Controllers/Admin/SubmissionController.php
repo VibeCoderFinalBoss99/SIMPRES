@@ -11,6 +11,7 @@ use App\Services\SubmissionReviewer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -28,22 +29,17 @@ class SubmissionController extends Controller
     public function index(Request $request): View
     {
         $request->session()->put('pengajuan_dilihat_at', now()->toDateTimeString()); // titik merah lonceng hilang setelah dilihat
-        $type = array_key_exists($request->query('jenis'), self::TYPES) ? $request->query('jenis') : 'izin';
+        $type = $this->listType($request->query('jenis'));
         $status = in_array($request->query('status'), ['menunggu', 'diterima', 'ditolak', 'semua'], true)
             ? $request->query('status')
             : 'menunggu';
 
-        [$model] = self::TYPES[$type];
-
-        $items = $model::with('user')
-            ->when($status !== 'semua', fn ($query) => $query->where('status', $status))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
-
-        $waitingCounts = collect(self::TYPES)->map(fn ($config) => $config[0]::where('status', 'menunggu')->count());
-
-        return view('admin.submissions.index', compact('type', 'status', 'items', 'waitingCounts'));
+        return view('admin.submissions.index', [
+            'type' => $type,
+            'status' => $status,
+            'items' => $this->items($request, $type, $status),
+            'waitingCounts' => $this->waitingCounts(),
+        ]);
     }
 
     public function show(Request $request, string $type, int $id): View
@@ -56,19 +52,14 @@ class SubmissionController extends Controller
         $status = in_array($request->query('status'), ['menunggu', 'diterima', 'ditolak', 'semua'], true)
             ? $request->query('status')
             : 'semua';
-        [$model] = self::TYPES[$type];
-        $items = $model::with('user')
-            ->when($status !== 'semua', fn ($query) => $query->where('status', $status))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
-        $waitingCounts = collect(self::TYPES)->map(fn ($config) => $config[0]::where('status', 'menunggu')->count());
+        // Dibuka dari tab Semua: daftar kiri tetap berisi semua jenis.
+        $listType = $request->query('jenis') === 'semua' ? 'semua' : $type;
 
         return view('admin.submissions.show', [
-            'type' => $type,
+            'type' => $listType,
             'status' => $status,
-            'items' => $items,
-            'waitingCounts' => $waitingCounts,
+            'items' => $this->items($request, $listType, $status),
+            'waitingCounts' => $this->waitingCounts(),
             'selected' => $item,
         ]);
     }
@@ -92,6 +83,46 @@ class SubmissionController extends Controller
         return redirect()
             ->route('admin.pengajuan.show', [$type, $id])
             ->with('success', self::TYPES[$type][1].' '.($request->status === 'diterima' ? 'diterima.' : 'ditolak.'));
+    }
+
+    /** Jenis pengajuan dari model (izin, koreksi, tugas). */
+    public static function typeOf(Model $item): string
+    {
+        return collect(self::TYPES)->search(fn ($config) => $item instanceof $config[0]);
+    }
+
+    /** Tab daftar: semua (default) atau salah satu jenis. */
+    private function listType(?string $type): string
+    {
+        return array_key_exists((string) $type, self::TYPES) ? $type : 'semua';
+    }
+
+    /** Daftar pengajuan. Tab Semua menggabungkan ketiga jenis, diurutkan dari yang terbaru. */
+    private function items(Request $request, string $type, string $status): LengthAwarePaginator
+    {
+        $query = fn (string $model) => $model::with('user')
+            ->when($status !== 'semua', fn ($query) => $query->where('status', $status))
+            ->latest();
+
+        if ($type !== 'semua') {
+            return $query(self::TYPES[$type][0])->paginate(15)->withQueryString();
+        }
+
+        $all = collect(self::TYPES)->flatMap(fn ($config) => $query($config[0])->get())
+            ->sortByDesc(fn ($item) => $item->created_at->timestamp)->values();
+        $page = LengthAwarePaginator::resolveCurrentPage();
+
+        return (new LengthAwarePaginator($all->forPage($page, 15)->values(), $all->count(), 15, $page, [
+            'path' => $request->url(),
+        ]))->withQueryString();
+    }
+
+    /** Jumlah yang menunggu per jenis, plus total untuk tab Semua. */
+    private function waitingCounts(): array
+    {
+        $counts = collect(self::TYPES)->map(fn ($config) => $config[0]::where('status', 'menunggu')->count())->all();
+
+        return ['semua' => array_sum($counts)] + $counts;
     }
 
     private function find(string $type, int $id): Model

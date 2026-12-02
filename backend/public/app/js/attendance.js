@@ -1,7 +1,7 @@
 /* Check-in/check-out, peta, hasil absensi, tugas lapangan (AttendanceScreens.kt dan OsmMap.kt). */
 'use strict';
 
-const AttendanceFlow = { kind: 'check-in', attendance: null, message: null, workInfo: null, distanceM: null, accuracyM: null, location: null };
+const AttendanceFlow = { kind: 'check-in', attendance: null, message: null, workInfo: null, distanceM: null, accuracyM: null, location: null, fieldDuty: false };
 
 // ------------------------------------------------------------------ peta OpenStreetMap (OsmMap.kt)
 const OsmMap = {
@@ -198,11 +198,21 @@ defineScreen('checkIn', {
         }
         setText(find(view, 'tvServerTime'), Format.nowTime());
         ['tvDistance', 'tvAccuracy', 'tvSchedule'].forEach(id => setText(find(view, id), '-'));
-        onClick(view, 'btnLocate', () => locateAndSend(view, ctx));
-        onClick(view, 'btnAuto', () => locateAndSend(view, ctx));
+        // Check-out tugas lapangan: foto wajib. Tanpa foto, tombol Coba lagi membuka kamera lagi.
+        const duty = ctx.kind === 'check-out' && AttendanceFlow.fieldDuty;
+        ctx.begin = () => takeSelfie(duty).then(photo => {
+            if (!ctx.alive) return;
+            if (duty && !photo) { ctx.needPhoto = true; showStatus(view, S('duty_photo_required'), true); return alertDialog(S('duty_photo_required')); }
+            ctx.needPhoto = false;
+            ctx.photo = photo;
+            locateAndSend(view, ctx);
+        });
+        const retry = () => (ctx.needPhoto ? ctx.begin() : locateAndSend(view, ctx));
+        onClick(view, 'btnLocate', retry);
+        onClick(view, 'btnAuto', retry);
         showMap(view, ctx, null);
         // Selfie bukti kehadiran dulu (tidak wajib), lalu lokasi dikirim.
-        takeSelfie().then(photo => { ctx.photo = photo; if (ctx.alive) locateAndSend(view, ctx); });
+        ctx.begin();
     },
 });
 
@@ -210,11 +220,11 @@ defineScreen('checkIn', {
  * Selfie saat absen (bukan pengenalan wajah). Kamera hanya bisa dibuka dari ketukan pengguna (aturan Safari iPhone),
  * jadi selalu lewat tombol di dialog. Hasil: Blob JPEG kecil tanpa EXIF, atau null (absen tanpa foto).
  */
-function takeSelfie() {
+function takeSelfie(mandatory = false) {
     const user = Session.user;
     if (!user) return Promise.resolve(null);
     const declinedKey = 'selfie_declined_' + user.id;
-    if (!user.photo_consent && store.get(declinedKey)) return Promise.resolve(null);
+    if (!mandatory && !user.photo_consent && store.get(declinedKey)) return Promise.resolve(null);
     return new Promise(resolve => {
         const input = el('<input type="file" accept="image/*" capture="user" hidden>');
         document.body.appendChild(input);
@@ -226,7 +236,7 @@ function takeSelfie() {
             input.remove();
             window.removeEventListener('focus', onReturn);
             document.removeEventListener('visibilitychange', onReturn);
-            if (!blob) toast(S('selfie_skipped'));
+            if (!blob && !mandatory) toast(S('selfie_skipped'));
             resolve(blob);
         };
         input.addEventListener('change', async () => {
@@ -246,7 +256,10 @@ function takeSelfie() {
                 document.addEventListener('visibilitychange', onReturn);
             }, 500);
         };
-        if (user.photo_consent) {
+        if (mandatory) {
+            dialog({ title: S('duty_photo_title'), message: S('duty_photo_body'), cancelable: false,
+                buttons: [{ text: S('web_selfie_take'), onClick: open }] });
+        } else if (user.photo_consent) {
             dialog({
                 title: S('selfie_consent_title'), message: S('web_selfie_body'), cancelable: false,
                 buttons: [{ text: S('selfie_decline'), onClick: () => done(null) }, { text: S('web_selfie_take'), onClick: open }],

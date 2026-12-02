@@ -11,6 +11,7 @@ import com.simpres.app.data.FieldDutyItem
 import com.simpres.app.data.Format
 import com.simpres.app.data.Leave
 import com.simpres.app.data.Schedule
+import com.simpres.app.data.Session
 import com.simpres.app.data.call
 import com.simpres.app.ui.BaseFragment
 import com.simpres.app.ui.Tone
@@ -46,8 +47,14 @@ internal fun MonthData.workMinutes(): Int = attendances.values.sumOf { it.workMi
 internal fun MonthData.requiredMinutes(today: LocalDate): Int = schedules.entries.sumOf { (date, s) ->
     val shift = s.shift
     val onLeave = attendances[date]?.status == "izin" || leaveOn(date)?.let { it.status == "diterima" && it.type != "izin_keluar" } == true
-    if (!date.isBefore(today) || s.isDayOff || s.holiday != null || shift == null || onLeave) 0 else shiftMinutes(shift.startTime, shift.endTime)
+    if (!date.isBefore(today) || s.isDayOff || s.holiday != null || shift == null || onLeave) 0
+    else countedMinutes(date, shiftMinutes(shift.startTime, shift.endTime))
 }
+
+/** Batas jam kerja yang dihitung per hari untuk Non-shift: Jumat 5 jam, hari lain 7 jam (40 jam per minggu), sama dengan server. */
+internal fun countedMinutes(date: LocalDate, minutes: Int): Int =
+    if (Session.user?.workType != "non_shift") minutes
+    else minOf(minutes, if (date.dayOfWeek == DayOfWeek.FRIDAY) 300 else 420)
 
 /** Lama shift dalam menit; shift yang melewati tengah malam (21.00-07.00) dihitung sampai esok hari. */
 internal fun shiftMinutes(start: String, end: String): Int {
