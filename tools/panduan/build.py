@@ -23,7 +23,7 @@ OUT = ROOT / 'backend' / 'public' / 'panduan'
 FONTS = ROOT / 'backend' / 'public' / 'fonts'
 LOGO = ROOT / 'docs' / 'logo.png'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-VERSION = '0.5.1'
+VERSION = '0.5.3'
 DATE = 'Desember 2026'
 MARKS = json.loads((SHOTS / 'marks.json').read_text(encoding='utf-8')) if (SHOTS / 'marks.json').exists() else {}
 
@@ -128,15 +128,32 @@ def img(name):
     return (SHOTS / name).as_uri()
 
 
+def rect_of(data, sel):
+    """Posisi penanda: selector dari marks.json, "a + b" = satu kotak yang membingkai beberapa selector,
+    atau (x, y, lebar, tinggi) dalam piksel layar untuk bagian yang tidak punya selector."""
+    if isinstance(sel, tuple):
+        return list(sel)
+    rects = [data.get('rects', {}).get(part) for part in sel.split(' + ')]
+    if not all(rects):
+        return None
+    left, top = min(r[0] for r in rects), min(r[1] for r in rects)
+    right, bottom = max(r[0] + r[2] for r in rects), max(r[1] + r[3] for r in rects)
+    return [left, top, right - left, bottom - top]
+
+
 def pic(name, marks=()):
-    """Gambar dengan kotak merah bernomor. marks = [(selector, label), ...] dari shots/marks.json."""
+    """Gambar dengan kotak merah bernomor. marks = [(selector, label), ...]; satu label hanya boleh dipakai sekali."""
     data = MARKS.get(name.removesuffix('.png'), {})
     w, h = data.get('w', 1), data.get('h', 1)
+    labels = [str(label) for _, label in marks]
+    dup = sorted({x for x in labels if labels.count(x) > 1})
+    if dup:
+        PROBLEMS.append(f'{name}: nomor penanda dobel {dup}')
     boxes = ''
     for sel, label in marks:
-        r = data.get('rects', {}).get(sel)
+        r = rect_of(data, sel)
         if not r:
-            print('  penanda tidak ditemukan:', name, sel)
+            PROBLEMS.append(f'{name}: penanda tidak ditemukan {sel}')
             continue
         x, y, bw, bh = r
         side = ' r' if x / w < 0.06 else ''  # dekat tepi kiri: nomor di kanan atas supaya tidak terpotong
@@ -144,6 +161,22 @@ def pic(name, marks=()):
                   f'width:{bw / w * 100:.2f}%;height:{bh / h * 100:.2f}%"><i>{esc(str(label))}</i></span>')
     ratio = f'{w} / {h}' if data else 'auto'
     return f'<div class="pic" style="aspect-ratio:{ratio}"><img src="{img(name)}">{boxes}</div>'
+
+
+PROBLEMS = []
+
+
+def check_numbers(title, body):
+    """Nomor kotak merah harus sama persis dengan nomor langkah: tidak ada nomor yang hilang atau berlebih.
+    Label huruf (misalnya 3a, 3b) dihitung sebagai langkah 3; label kata (Lanjut, ?) tidak diperiksa."""
+    import re
+    if '<ol class="steps">' not in body:
+        return
+    count = body.split('<ol class="steps">', 1)[1].split('</ol>', 1)[0].count('<li>')
+    marked = {int(m) for m in re.findall(r'<span class="mk[^"]*"[^>]*><i>(\d+)[a-z]?</i>', body)}
+    want = set(range(1, count + 1))
+    if marked and marked != want:
+        PROBLEMS.append(f'{title}: langkah {sorted(want)} tetapi penanda {sorted(marked)}')
 
 
 class Book:
@@ -156,6 +189,7 @@ class Book:
         self.pages.append(f'<section class="page {cls}">{body}</section>')
 
     def chapter(self, title, subtitle, body):
+        check_numbers(title, body)
         n = len(self.chapters) + 1
         self.chapters.append((n, title, subtitle, len(self.pages) + 1))
         self.page(f'''<div class="head"><div class="num">{n}</div><div class="t"><small>BAGIAN {n}</small><h2>{esc(title)}</h2></div></div>
@@ -168,6 +202,10 @@ class Book:
 
 def steps(*items):
     return '<ol class="steps">' + ''.join(f'<li>{i}</li>' for i in items) + '</ol>'
+
+
+def bullets(*items):
+    return '<ul style="margin:0;padding-left:5mm">' + ''.join(f'<li style="margin-bottom:1.5mm">{i}</li>' for i in items) + '</ul>'
 
 
 def box(kind, title, text):
@@ -214,7 +252,7 @@ def employee_book():
         [('#btnNext', 'Lanjut'), ('#btnSkip', 'Lewati')],
         '<p class="lead">SIMPRES adalah aplikasi absen di HP. Absen dianggap sah jika Anda berada di area Puskesmas '
         '(paling jauh 150 meter dari titik Puskesmas). Jam kerja Anda dihitung otomatis dari jam masuk sampai jam pulang.</p>',
-        '<div class="card" style="margin-bottom:4mm"><h3>Yang perlu disiapkan</h3>' + steps(
+        '<div class="card" style="margin-bottom:4mm"><h3>Yang perlu disiapkan</h3>' + bullets(
             'HP Android dengan aplikasi <b>SIMPRES</b> terpasang (pengguna iPhone membuka versi web dari admin).',
             '<b>GPS / Lokasi</b> menyala, dan izin lokasi untuk SIMPRES diberikan.',
             'Internet (data seluler atau Wi-Fi). Jika sinyal hilang saat absen, data disimpan di HP dan dikirim otomatis nanti.',
@@ -225,8 +263,7 @@ def employee_book():
         [('#etUsername', 1), ('#etPassword', 2), ('#btnLogin', 3), ('#tvForgot', '?')],
         steps('Ketik <b>email</b> atau <b>NIP</b> Anda di kotak pertama.',
               'Ketik <b>kata sandi</b>. Tekan gambar mata untuk melihat kata sandi yang diketik.',
-              'Tekan tombol biru <b class="k">Masuk</b>.',
-              'Anda hanya perlu masuk sekali. Berikutnya aplikasi langsung membuka Beranda.'),
+              'Tekan tombol biru <b class="k">Masuk</b>. Anda hanya perlu masuk sekali; berikutnya aplikasi langsung membuka Beranda.'),
         box('warn', 'Lupa kata sandi? (tanda ?)', 'Tekan <b>Lupa kata sandi?</b>, lalu ikuti petunjuk di email Anda. Jika email tidak masuk, hubungi admin.'),
         box('info', 'Belum punya akun?', 'Akun dibuat oleh admin kepegawaian Puskesmas. Anda tidak bisa mendaftar sendiri.')))
 
@@ -258,54 +295,53 @@ def employee_book():
             'Ajukan <b>Koreksi Absensi</b> supaya admin bisa membetulkannya.')))
 
     b.chapter('Absen Masuk (Check-in)', 'Dilakukan saat tiba di tempat kerja',
-        f'<div class="phones2">{phone("app_05_home.png", "Geser tombol biru", [("#swipeCheckOut", 2)])}'
-        f'{phone("app_06_checkin_success.png", "Check-in berhasil", [("#cardWorkInfo", 5)])}</div>'
+        '<p class="lead">Pastikan GPS menyala dan Anda sudah berada di Puskesmas.</p>'
+        f'<div class="phones2">{phone("app_05_home.png", "Geser tombol biru", [("#swipeCheckOut", 1)])}'
+        f'{phone("app_06_checkin_success.png", "Check-in berhasil", [("#cardWorkInfo", 2)])}</div>'
         + steps(
-            'Pastikan GPS menyala dan Anda sudah berada di Puskesmas.',
-            'Di Beranda, tekan kotak kuning bergambar panah pada tombol <b>Geser untuk Check-in</b>, lalu geser sampai ujung kanan.',
-            'Pertama kali, muncul <b>Foto wajah saat absen</b>. Tekan <b>Setuju</b>, lalu foto wajah Anda dengan kamera depan '
-            '(atau <b>Tidak, tanpa foto</b>).',
-            'Tunggu beberapa detik. Aplikasi mencari lokasi Anda lalu mengirim absen.',
+            'Di Beranda, tekan kotak kuning bergambar panah pada tombol <b>Geser untuk Check-in</b>, lalu geser sampai ujung kanan. '
+            'Tunggu beberapa detik selagi aplikasi mencari lokasi Anda dan mengirim absen.',
             'Muncul <b>Check-in berhasil!</b> dan kotak <b>jam kerja hari ini</b> (contoh: 07.30–14.00, 6 jam 30 menit). '
             'Notifikasi yang sama juga muncul di HP.')
-        + box('info', 'Foto wajah aman', 'Hanya bukti kehadiran, hanya dilihat admin, dihapus otomatis setelah 90 hari. '
+        + box('info', 'Pertama kali check-in: foto wajah', 'Tekan <b>Setuju</b> lalu foto wajah dengan kamera depan, atau pilih '
+              '<b>Tidak, tanpa foto</b>. Foto hanya bukti kehadiran, hanya dilihat admin, dan dihapus otomatis setelah 90 hari. '
               'Bisa diubah di Profil → <b>Pengaturan &amp; tampilan</b>.'))
 
     b.chapter('Absen Pulang (Check-out)', 'Dilakukan sebelum meninggalkan tempat kerja', side('app_07_checkout_success.png', 'Check-out berhasil',
-        [('#cardWorkInfo', 3), ('#btnPrimary', 4)],
-        steps('Di Beranda, geser lagi tombol biru (sekarang bertuliskan <b>Geser untuk Check-out</b>).',
-              'Tunggu sampai muncul <b>Check-out berhasil!</b>',
-              'Kotak biru menunjukkan <b>lama Anda bekerja hari ini</b>, misalnya <i>6 jam 41 menit</i>. Notifikasi yang sama juga muncul di HP.',
+        [('#cardWorkInfo', 1), ('#btnPrimary', 2)],
+        '<p class="lead">Di Beranda, geser lagi tombol biru (sekarang bertuliskan <b>Geser untuk Check-out</b>), '
+        'lalu tunggu sampai muncul <b>Check-out berhasil!</b></p>',
+        steps('Kotak biru menunjukkan <b>lama Anda bekerja hari ini</b>, misalnya <i>6 jam 41 menit</i>. Notifikasi yang sama juga muncul di HP.',
               'Tekan <b>Kembali ke Beranda</b>.'),
         box('warn', 'Pulang lebih cepat', 'Jika check-out sebelum jam pulang, keterangan menjadi <b>Pulang cepat ... menit</b> '
             'dan jam kerja Anda berkurang.'),
         box('info', 'Shift malam', 'Untuk shift Malam dan Tengah Malam yang selesai keesokan pagi, check-out tetap dihitung untuk tanggal Anda masuk.')))
 
     b.chapter('Di Luar Area dan Tugas Lapangan', 'Jika absen ditolak karena jarak terlalu jauh',
-        f'<div class="phones2">{phone("app_09_outside.png", "Di luar area kerja", [("#btnRefresh", 2), ("#rowFieldDuty", 3)])}'
-        f'{phone("app_10_field_duty.png", "Formulir Tugas Lapangan", [("#tvDutyType", "4a"), ("#boxPhoto", "4b"), ("#btnSubmit", "4c")])}</div>'
+        '<p class="lead">Jika muncul <b>Kamu di luar area kerja</b>, berarti Anda lebih dari 150 meter dari Puskesmas.</p>'
+        f'<div class="phones2">{phone("app_09_outside.png", "Di luar area kerja", [("#btnRefresh", 1), ("#rowFieldDuty", 2)])}'
+        f'{phone("app_10_field_duty.png", "Formulir Tugas Lapangan", [("#tvDutyType", "3a"), ("#boxPhoto", "3b"), ("#btnSubmit", "3c")])}</div>'
         + steps(
-            'Jika muncul <b>Kamu di luar area kerja</b>, berarti Anda lebih dari 150 meter dari Puskesmas.',
             'Sebenarnya sudah di Puskesmas? Berdiri dekat pintu atau jendela, lalu tekan <b>Coba Lagi</b>.',
             'Bertugas di luar (Posyandu, kunjungan rumah)? Tekan tombol biru <b class="k">Saya Sedang Tugas Lapangan</b>.',
-            'Pilih <b>tempat tugas</b> (4a), ambil <b>foto kegiatan</b> (4b), tulis keterangan, lalu tekan <b>Kirim untuk ditinjau</b> (4c).')
+            'Pilih <b>tempat tugas</b> (3a), ambil <b>foto kegiatan</b> (3b), tulis keterangan, lalu tekan <b>Kirim untuk ditinjau</b> (3c).')
         + box('info', 'Untuk semua pegawai', 'Tugas Lapangan bisa diajukan pegawai Shift maupun Non-shift. Setelah admin menerima, '
               'hari itu dihitung bekerja sesuai jam shift Anda.'))
 
     b.chapter('Riwayat dan Jadwal', 'Melihat absensi, jam kerja, dan jadwal setiap bulan',
-        f'<div class="phones2">{phone("app_11_history.png", "Kalender Riwayat", [("#btnPrevMonth", 1), ("#btnNextMonth", 1), ("#calendarGrid", 2)])}'
-        f'{phone("app_11b_history_hours.png", "Jam kerja per hari", [("#dayList > :first-child", 3), ("#dayList > :nth-child(2)", 3)])}</div>'
+        f'<div class="phones2">{phone("app_11_history.png", "Kalender Riwayat", [("#btnPrevMonth + #btnNextMonth", 1), ("#calendarGrid", 2)])}'
+        f'{phone("app_11b_history_hours.png", "Jam kerja per hari", [("#dayList > :first-child + #dayList > :nth-child(2)", 3)])}</div>'
         + steps(
             'Tekan <b>Riwayat</b> di menu bawah. Tekan panah kiri/kanan untuk pindah bulan.',
             'Warna tanggal: <b style="color:#1F8A4C">hijau</b> hadir, <b style="color:#B7791F">kuning</b> terlambat, '
             '<b style="color:#D94B3F">merah</b> tidak masuk kerja, biru izin/cuti.',
-            'Kotak biru menunjukkan <b>total jam kerja</b> bulan itu. Setiap kartu hari menunjukkan jam masuk, jam pulang, dan <b>jam kerja</b>.',
-            'Tekan <b>Jadwal</b> di menu bawah untuk melihat shift Anda di bulan ini dan bulan depan.'))
+            'Kotak biru menunjukkan <b>total jam kerja</b> bulan itu. Setiap kartu hari menunjukkan jam masuk, jam pulang, dan <b>jam kerja</b>.')
+        + box('tip', 'Jadwal kerja', 'Tekan <b>Jadwal</b> di menu bawah untuk melihat shift Anda di bulan ini dan bulan depan.'))
 
     b.chapter('Izin, Sakit, dan Cuti', 'Mengajukan izin tidak masuk atau keluar jam kerja', side('app_12_leave_form.png', 'Ajukan Izin',
-        [('^#chipOut|^#chipOther', 2), ('#etDate', 3), ('#rowAttach', 4), ('#btnSubmit', 5)],
-        steps('Di Beranda, tekan <b>Ajukan Izin &amp; Cuti</b>.',
-              'Pilih jenis: <b>Keluar jam kerja</b>, <b>Sakit</b>, <b>Cuti</b>, atau <b>Lainnya</b>.',
+        [('^#chipOut|^#chipOther', 1), ('#etDate', 2), ('#rowAttach', 3), ('#btnSubmit', 4)],
+        '<p class="lead">Di Beranda, tekan <b>Ajukan Izin &amp; Cuti</b>.</p>',
+        steps('Pilih jenis: <b>Keluar jam kerja</b>, <b>Sakit</b>, <b>Cuti</b>, atau <b>Lainnya</b>.',
               'Isi tanggal (dan jam untuk izin keluar), tulis alasan.',
               'Tambahkan lampiran jika ada, misalnya foto surat dokter.',
               'Tekan <b>Kirim Pengajuan</b>. Status awal: <b>Menunggu Konfirmasi</b>.'),
@@ -313,26 +349,26 @@ def employee_book():
             'tidak dihitung sebagai jam kerja wajib.')))
 
     b.chapter('Koreksi Absensi', 'Jika lupa absen atau jam absen salah', side('app_13_correction.png', 'Ajukan Koreksi',
-        [('#tvTarget', 2), ('^#chipGps|^#chipOther', 3), ('#etTime', 4), ('#btnSubmit', 5)],
-        steps('Di Beranda, tekan <b>Koreksi Absensi</b>.',
-              'Pilih absensi yang ingin dikoreksi.',
+        [('#tvTarget', 1), ('^#chipGps|^#chipOther', 2), ('#etTime', 3), ('#btnSubmit', 4)],
+        '<p class="lead">Di Beranda, tekan <b>Koreksi Absensi</b>.</p>',
+        steps('Pilih absensi yang ingin dikoreksi.',
               'Pilih jenis masalah, misalnya <b>Lupa absen</b> atau <b>GPS tidak akurat</b>.',
               'Isi jam yang benar dan keterangan, tambahkan lampiran jika ada.',
               'Tekan <b>Kirim Pengajuan</b>. Admin akan memeriksa dan membetulkan jam kerja Anda jika diterima.'),
         box('tip', 'Ajukan secepatnya', 'Ajukan koreksi pada hari yang sama atau esok harinya, supaya admin mudah memeriksanya.')))
 
     b.chapter('Notifikasi', 'Kabar dari admin dan pengingat', side('app_14_notification.png', 'Notifikasi',
-        [('#listContent > :first-child', 2), ('#tvMarkRead', 3)],
-        steps('Tekan gambar <b>lonceng</b> di kanan atas Beranda.',
-              'Di sini ada kabar izin, koreksi, dan tugas lapangan yang <b>diterima</b> atau <b>ditolak</b>.',
+        [('#listContent > :first-child', 1), ('#tvMarkRead', 2)],
+        '<p class="lead">Tekan gambar <b>lonceng</b> di kanan atas Beranda.</p>',
+        steps('Di sini ada kabar izin, koreksi, dan tugas lapangan yang <b>diterima</b> atau <b>ditolak</b>.',
               'Tekan <b>Tandai dibaca</b> untuk menghapus tanda baru.'),
         box('info', 'Notifikasi di HP', 'SIMPRES juga mengirim notifikasi ke HP: setelah check-in dan check-out (jam kerja hari ini), '
             'saat ada keputusan admin, dan saat <b>versi baru aplikasi</b> tersedia. Izinkan notifikasi jika HP memintanya.')))
 
     b.chapter('Profil, Panduan, dan Pembaruan', 'Buku panduan dan cek versi baru', side('app_16_profile_help.png', 'Kartu Bantuan di Profil',
-        [('#btnGuidePdf', 2), ('#tvShowGuide', 3), ('#btnCheckUpdate', 4), ('#btnLogout', 5)],
-        steps('Tekan <b>Profil</b> di menu bawah. Di sini ada data Anda: jabatan, NIP, dan jenis kerja (Shift atau Non-shift).',
-              '<b>Unduh Buku Panduan (PDF)</b>: mengunduh buku ini ke folder Download HP.',
+        [('#btnGuidePdf', 1), ('#tvShowGuide', 2), ('#btnCheckUpdate', 3), ('#btnLogout', 4)],
+        '<p class="lead">Tekan <b>Profil</b> di menu bawah. Di sini ada data Anda: jabatan, NIP, dan jenis kerja (Shift atau Non-shift).</p>',
+        steps('<b>Unduh Buku Panduan (PDF)</b>: mengunduh buku ini ke folder Download HP.',
               '<b>Tampilkan Petunjuk di Layar</b>: menampilkan lagi petunjuk langkah demi langkah.',
               '<b>Cek Pembaruan Aplikasi</b>: memeriksa versi baru. Jika ada, tekan <b>Unduh &amp; pasang</b>, lalu <b>Pasang</b>.',
               '<b>Keluar</b>: keluar dari akun (misalnya saat ganti HP).'),
@@ -367,28 +403,32 @@ def admin_book():
           'serta rekap jam kerja pegawai Shift dan Non-shift.', [('app_05b_home_hours.png', 46), ('app_11b_history_hours.png', 46)])
     b.page('{TOC}')
 
-    b.chapter('Masuk dan Dashboard', 'Halaman pertama setelah login', full('admin_02_dashboard.png',
-        steps('Buka alamat Admin Web: <b>https://simpres.tkj3a.my.id/admin</b>, lalu masuk dengan email dan kata sandi admin.',
-              '<b>Dashboard</b> menampilkan jumlah yang hadir hari ini, yang terlambat, yang izin, dan pengajuan yang perlu ditinjau.',
-              '<b>Kehadiran 7 hari terakhir</b> dan <b>Aktivitas terbaru</b> menunjukkan absensi yang baru masuk.',
+    b.chapter('Masuk dan Dashboard', 'Halaman pertama setelah login',
+        '<p class="lead">Buka alamat Admin Web: <b>https://simpres.tkj3a.my.id/admin</b>, lalu masuk dengan email dan kata sandi admin. '
+        'Halaman pertama adalah Dashboard.</p>' + full('admin_02_dashboard.png',
+        steps('Kotak angka: jumlah yang <b>hadir hari ini</b>, yang <b>terlambat</b>, yang <b>izin/sakit</b>, dan pengajuan yang <b>perlu ditinjau</b>.',
+              '<b>Kehadiran 7 hari terakhir</b>: jumlah pegawai yang hadir setiap hari.',
+              '<b>Perlu ditinjau</b>: pengajuan terbaru yang menunggu keputusan. Tekan <b>Lihat semua</b> untuk membuka Review &amp; Persetujuan.',
               'Menu di kiri: Dashboard, Review &amp; Persetujuan, Data Pegawai, Lokasi Kerja, Roster, Rekap Absensi, Audit Log, Konfigurasi, '
               'dan <b>Panduan Admin</b> (buku ini).'),
         box('tip', 'Di HP atau tablet', 'Admin Web juga bisa dibuka di HP. Tekan tombol biru <b>Menu</b> di kiri atas untuk membuka daftar menu.'),
-        marks=[('.stats', 2), ('.menu', 4)]))
+        marks=[('.stats', 1), ((284, 256, 671, 312), 2), ((974, 256, 433, 312), 3), ('.menu', 4)]))
 
-    b.chapter('Data Pegawai', 'Menambah dan mengubah akun pegawai', full('admin_04_employee_form.png',
-        steps('Buka <b>Data Pegawai</b>, tekan <b>+ Tambah Pegawai</b>.',
-              'Isi NIP, nama, email (untuk login), dan <b>Jabatan</b> (wajib). Nomor HP boleh dikosongkan.',
+    b.chapter('Data Pegawai', 'Menambah dan mengubah akun pegawai',
+        '<p class="lead">Buka <b>Data Pegawai</b>, lalu tekan <b>+ Tambah Pegawai</b>.</p>' + full('admin_04_employee_form.png',
+        steps('Isi NIP, nama, email (untuk login), <b>Jabatan</b>, dan Peran. Nomor HP boleh dikosongkan.',
               'Pilih <b>Jenis kerja</b>: <b>Non-shift</b> (otomatis shift Pagi setiap Senin-Sabtu) atau <b>Shift</b> (jadwal diatur per bulan di Roster).',
-              'Pilih <b>Lokasi kerja</b> tempat pegawai absen, isi <b>Password awal</b>, lalu tekan <b>Simpan</b>.',
-              'Untuk menonaktifkan akun (misalnya pegawai pindah), tekan <b>Nonaktifkan</b> di daftar pegawai.'),
-        marks=[('#nip', 2), ('#position', 2), ('#work_type', 3), ('#work_location_id', 4), ('#password', 4), ('text=Simpan', 4)]))
+              'Pilih <b>Lokasi kerja</b> tempat pegawai absen.',
+              'Isi <b>Password awal</b> (minimal 8 karakter), lalu tekan <b>Simpan</b>.'),
+        box('info', 'Pegawai pindah atau berhenti', 'Tekan <b>Nonaktifkan</b> di daftar pegawai. Akun tidak bisa dipakai login lagi, '
+            'tetapi riwayat absensinya tetap tersimpan.'),
+        marks=[((48, 178, 1105, 238), 1), ('#work_type', 2), ('#work_location_id', 3), ('#password + text=Simpan', 4)]))
 
     b.chapter('Lokasi Kerja', 'Titik Puskesmas dan radius absen', full('admin_05_location.png',
         steps('Pilih lokasi di <b>Daftar lokasi</b>, atau tekan <b>+ Tambah lokasi</b> untuk tempat lain (misalnya Pustu).',
               'Klik di peta atau geser penanda untuk memilih titik. Bisa juga menempel koordinat dari Google Maps.',
-              'Isi <b>Radius</b> (disarankan 50-150 meter), lalu tekan <b>Simpan Lokasi</b>.',
-              'Di bawah formulir terlihat daftar pegawai yang absen di lokasi itu.'),
+              'Isi <b>Radius</b> (disarankan 50-150 meter), lalu tekan <b>Simpan Lokasi</b>. Di bawah formulir terlihat daftar pegawai '
+              'yang absen di lokasi itu.'),
         box('warn', 'Uji dulu', 'Setelah mengubah titik atau radius, uji absen dari dalam dan sekitar gedung sebelum dipakai semua pegawai.'),
         marks=[('text=+ Tambah lokasi', 1), ('#loc-map', 2), ('#radius_m', 3)]))
 
@@ -398,62 +438,64 @@ def admin_book():
         '<tr><td><b>Siang</b></td><td>14.00 – 21.00</td><td>Pegawai Shift sesuai roster</td></tr>'
         '<tr><td><b>Malam</b></td><td>21.00 – 07.00 (esok hari)</td><td>Pegawai Shift sesuai roster</td></tr>'
         '<tr><td><b>Tengah Malam</b></td><td>00.00 – 07.30</td><td>Pegawai Shift sesuai roster</td></tr></table>',
-        steps('Buka <b>Roster</b> lalu tekan <b>Kelola shift</b>.',
-              'Tekan <b>Ubah</b> untuk mengganti jam masuk, jam pulang, atau toleransi terlambat (bawaan 10 menit).',
-              'Shift Malam dan Tengah Malam yang melewati pukul 00.00 dihitung otomatis: check-out keesokan pagi tetap masuk ke tanggal kerjanya.'),
-        marks=[('text=Ubah', 2)], size='short'))
+        '<p class="lead" style="margin-top:4mm">Buka <b>Roster</b> lalu tekan <b>Kelola shift</b>.</p>'
+        + steps('Tekan <b>Ubah</b> untuk mengganti jam masuk, jam pulang, atau toleransi terlambat (bawaan 10 menit).')
+        + box('info', 'Shift yang melewati tengah malam', 'Shift Malam dan Tengah Malam dihitung otomatis: check-out keesokan pagi '
+              'tetap masuk ke tanggal kerjanya.'),
+        marks=[('text=Ubah', 1)], size='short'))
 
     b.chapter('Roster: Jadwal Mingguan dan Bulanan', 'Melihat dan mengubah jadwal pegawai', full('admin_07_roster_week.png',
         steps('Tabel atas menampilkan jadwal satu minggu. Gunakan panah kiri/kanan untuk pindah minggu.',
               'Label bergaris putus-putus = jadwal otomatis (Non-shift selalu Pagi, Minggu libur).',
-              'Klik nama pegawai (atau <b>Atur per bulan</b>) untuk membuka jadwal per bulan: pilih shift atau Libur untuk setiap tanggal, '
+              'Klik nama pegawai (3a) atau <b>Atur per bulan</b> (3b) untuk membuka jadwal per bulan: pilih shift atau Libur untuk setiap tanggal, '
               'lalu tekan <b>Simpan jadwal bulan ini</b>.',
               'Pegawai <b>Shift</b> diatur setiap bulan karena jadwalnya berbeda-beda. Untuk beberapa bulan sekaligus, tekan '
               '<b>Isi jadwal sekaligus</b>.'),
-        marks=[('.toolbar > a.btn.secondary', 1), ('table.roster tbody tr:first-child a.person', 3), ('text=Atur per bulan', 3),
-               ('text=Isi jadwal sekaligus', 4)]))
+        marks=[((26, 108, 339, 43), 1), ((556, 795, 86, 24), 2), ('table.roster tbody tr:first-child a.person', '3a'),
+               ('text=Atur per bulan', '3b'), ('text=Isi jadwal sekaligus', 4)]))
 
     b.chapter('Roster: Isi Jadwal Sekaligus', 'Mengisi jadwal beberapa bulan dalam 4 langkah', full('admin_08_roster_fill.png',
         steps('<b>Pilih pegawai</b>: centang pegawai Shift yang jadwalnya sama. Gunakan kotak cari atau <b>Pilih semua</b>.',
               '<b>Tentukan periode</b>: bulan mulai dan bulan akhir, atau tekan tombol cepat 1, 3, 6, atau 12 bulan.',
               '<b>Pilih shift dan hari kerja</b>: klik kartu shift, lalu hari kerja (tombol cepat Senin–Sabtu, Senin–Jumat, Setiap hari).',
-              'Di langkah 4 (di bawah) atur hari lain diisi Libur dan pilihan untuk mengganti jadwal yang sudah ada.',
               'Periksa <b>Ringkasan</b> di kanan (jumlah jadwal dan contoh kalender), lalu tekan <b>Simpan jadwal</b>.'),
+        box('info', 'Pilihan tambahan (di bawah, gulir ke bawah)', 'Atur apakah hari lain diisi Libur dan apakah jadwal yang sudah ada diganti.'),
         marks=[('.wizard-steps > .step:nth-child(1)', 1), ('.wizard-steps > .step:nth-child(2)', 2),
-               ('.wizard-steps > .step:nth-child(3)', 3), ('.wizard-summary', 5)]))
+               ('.wizard-steps > .step:nth-child(3)', 3), ('.wizard-summary', 4)]))
 
     b.chapter('Review dan Persetujuan', 'Izin, koreksi absensi, dan tugas lapangan', full('admin_11_submission_detail.png',
-        steps('Buka <b>Review &amp; Persetujuan</b>. Angka di menu menunjukkan pengajuan yang menunggu.',
-              'Pilih tab <b>Izin</b>, <b>Koreksi</b>, atau <b>Tugas Lapangan</b>, lalu klik salah satu pengajuan.',
+        '<p class="lead">Buka <b>Review &amp; Persetujuan</b>. Angka di menu menunjukkan pengajuan yang menunggu.</p>',
+        steps('Pilih tab <b>Izin</b>, <b>Koreksi</b>, atau <b>Tugas Lapangan</b>, lalu klik salah satu pengajuan.',
               'Periksa tanggal, alasan, dan lampiran atau foto. Tulis catatan jika perlu.',
               'Tekan <b>Terima</b> atau <b>Tolak</b>. Pegawai langsung mendapat notifikasi.'),
         box('info', 'Pengaruh ke jam kerja', 'Izin yang diterima mengurangi jam kerja wajib. Tugas lapangan yang diterima dihitung bekerja '
             'sesuai jam shift. Koreksi yang diterima membetulkan jam masuk/pulang pegawai.'),
-        marks=[('.tabs', 2), ('textarea', 3), ('text=Terima', 4), ('text=Tolak', 4)]))
+        marks=[('.tabs', 1), ('textarea', 2), ('text=Tolak + text=Terima', 3)]))
 
     b.chapter('Rekap Absensi', 'Laporan Non-shift dan Shift', full('admin_12_recap_nonshift.png',
         steps('Buka <b>Rekap Absensi</b>. Pilih tab <b>Laporan Non-shift</b> atau <b>Laporan Shift</b>, lalu pilih bulan.',
               'Tabel berisi jam kerja setiap pegawai: <b>Jam wajib</b> = jam shift terjadwal, <b>Total jam kerja</b> = jam check-in '
               'sampai check-out, <b>Selisih</b> merah berarti jam kerja kurang.',
-              'Laporan Shift juga menampilkan jam kerja per shift (Pagi, Siang, Malam, Tengah Malam).',
               'Tekan <b>CSV</b>, <b>Excel (XLSX)</b>, atau <b>PDF</b> untuk mengunduh laporan. PDF sudah berisi kolom tanda tangan Kepala Puskesmas.',
               'Tekan <b>Lihat per hari</b> untuk detail jam kerja seorang pegawai (bagian berikutnya).'),
-        marks=[('.tabs', 1), ('#month', 1), ('table.recap thead', 2), ('a[href*="rekap/csv"]', 4), ('a[href*="rekap/pdf"]', 4), ('text=Lihat per hari', 5)]))
+        box('info', 'Laporan Shift', 'Laporan Shift juga menampilkan jam kerja per shift (Pagi, Siang, Malam, Tengah Malam).'),
+        marks=[('.tabs + #month', 1), ('table.recap thead', 2), ('a[href*="rekap/csv"] + a[href*="rekap/pdf"]', 3), ('text=Lihat per hari', 4)]))
 
     b.chapter('Detail Jam Kerja per Pegawai', 'Jam kerja setiap tanggal (hanya dilihat)', full('admin_13b_recap_detail.png',
-        steps('Di Rekap Absensi, klik nama pegawai atau tombol <b>Lihat per hari</b>.',
-              'Tabel menampilkan setiap tanggal: jadwal, jam masuk, jam pulang, <b>jam kerja</b>, dan keterangan.',
-              'Tekan tombol <b>Foto</b> di jam masuk atau jam pulang untuk melihat foto wajah pegawai saat absen. '
-              'Foto dihapus otomatis setelah 90 hari, dan setiap kali dibuka tercatat di log server.',
+        '<p class="lead">Di Rekap Absensi, klik nama pegawai atau tombol <b>Lihat per hari</b>.</p>',
+        steps('Tabel menampilkan setiap tanggal: jadwal, jam masuk, jam pulang, <b>jam kerja</b>, dan keterangan. '
+              'Tekan tombol <b>Foto</b> di jam masuk atau jam pulang untuk melihat foto wajah pegawai saat absen '
+              '(dihapus otomatis setelah 90 hari, dan setiap kali dibuka tercatat di log server).',
               'Tekan <b>Unduh PDF</b> untuk mencetak atau mengirim detail ini.'),
         box('warn', 'Tidak bisa diubah', 'Halaman ini hanya untuk dilihat. Jam kerja berasal dari absensi pegawai. Jika ada yang salah, '
             'pegawai mengajukan <b>Koreksi Absensi</b>, lalu admin menerimanya di Review &amp; Persetujuan.'),
-        marks=[('table.daily', 2), ('a[href*="/pdf"]', 3)]))
+        marks=[('table.daily', 1), ('a[href*="/pdf"]', 2)]))
 
     b.chapter('Konfigurasi dan Audit Log', 'Pengaturan aturan absen dan catatan perubahan', full('admin_14_config.png',
         steps('<b>Konfigurasi</b>: radius absensi, batas akurasi GPS, jam check-in dibuka (bawaan 60 menit sebelum jam masuk), '
-              'hari libur nasional, dan deteksi fake GPS. Tekan <b>Simpan Perubahan</b>.',
-              '<b>Audit Log</b>: catatan siapa mengubah apa dan kapan (lokasi, pegawai, keputusan pengajuan). Bisa diekspor ke CSV.'),
+              'hari libur nasional, dan deteksi fake GPS. Tekan <b>Simpan Perubahan</b>.'),
+        box('info', 'Audit Log', 'Menu <b>Audit Log</b> berisi catatan siapa mengubah apa dan kapan (lokasi, pegawai, keputusan pengajuan). '
+            'Bisa diekspor ke CSV.'),
         box('tip', 'Hari libur nasional', 'Tulis satu tanggal per baris, contoh <b>2026-12-25 Hari Raya Natal</b>. Pegawai tidak dihitung '
             'tidak masuk kerja pada tanggal tersebut.'),
         marks=[('text=Simpan Perubahan', 1)]))
@@ -495,6 +537,13 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME, headless=True)
         page = browser.new_page()
-        write_pdf(employee_book(), 'panduan-pegawai-simpres', page)
-        write_pdf(admin_book(), 'panduan-admin-simpres', page)
+        books = [(employee_book(), 'panduan-pegawai-simpres'), (admin_book(), 'panduan-admin-simpres')]
+        if PROBLEMS:
+            print('MASALAH PENANDA (PDF tidak dibuat):')
+            for problem in PROBLEMS:
+                print(' -', problem)
+            raise SystemExit(1)
+        print('Penanda: semua nomor cocok dengan langkah.')
+        for book, name in books:
+            write_pdf(book, name, page)
         browser.close()
