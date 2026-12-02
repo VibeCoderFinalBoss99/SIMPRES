@@ -165,6 +165,8 @@ class HomeFragment : BaseFragment(R.layout.fragment_home) {
             return@launch
         }
         lastToday = Session.user?.id to result.value.data
+        // Pengingat check-in dan check-out disesuaikan dengan jadwal dan status absen terbaru.
+        com.simpres.app.data.Reminder.plan(requireContext().applicationContext, result.value.data)
         showToday(view, result.value.data)
     }
 

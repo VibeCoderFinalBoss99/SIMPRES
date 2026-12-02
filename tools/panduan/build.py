@@ -23,7 +23,7 @@ OUT = ROOT / 'backend' / 'public' / 'panduan'
 FONTS = ROOT / 'backend' / 'public' / 'fonts'
 LOGO = ROOT / 'docs' / 'logo.png'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-VERSION = '0.5.0'
+VERSION = '0.5.1'
 DATE = 'Desember 2026'
 MARKS = json.loads((SHOTS / 'marks.json').read_text(encoding='utf-8')) if (SHOTS / 'marks.json').exists() else {}
 
@@ -348,6 +348,7 @@ def employee_book():
             ('Peringatan fake GPS', 'Hapus atau matikan aplikasi pemalsu lokasi. Absen dari lokasi palsu selalu ditolak server.'),
             ('Lupa check-out', 'Ajukan Koreksi Absensi dengan jam pulang yang benar. Tanpa check-out, jam kerja hari itu tidak dihitung.'),
             ('Check-in belum dibuka', 'Check-in baru bisa dilakukan paling cepat 60 menit sebelum jam masuk shift.'),
+            ('Ada notifikasi pengingat absen', 'Aplikasi mengingatkan 15 menit sebelum jam masuk jika belum check-in, dan saat jam pulang jika belum check-out. Pastikan notifikasi SIMPRES diizinkan di HP.'),
             ('Lupa kata sandi', 'Di halaman masuk tekan Lupa kata sandi?, isi NIP atau email, pilih Kode lewat WhatsApp atau Kode lewat Email, lalu ketik kode 6 angka dan kata sandi baru.'),
             ('Tidak mau difoto saat absen', 'Buka Profil → Pengaturan &amp; tampilan → Foto wajah saat absen, lalu matikan. Absen tetap bisa tanpa foto.'),
             ('Ganti HP', 'Tekan Keluar di HP lama, pasang SIMPRES di HP baru, lalu masuk dengan akun yang sama.'),

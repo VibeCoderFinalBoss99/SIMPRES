@@ -167,3 +167,16 @@ Minggu pengujian fitur dan perbaikan bug.
 
 ### Database
 - Kolom baru `users.photo_consent_at`, `attendances.check_in_photo_path`, dan `attendances.check_out_photo_path` ([update_v0.5.0.sql](database/update_v0.5.0.sql)).
+
+## [0.5.1] – 2 Desember 2026
+
+### Ditambah
+- **Pengingat absen di HP:** notifikasi 15 menit sebelum jam masuk jika belum check-in, dan tepat di jam pulang jika sudah check-in tetapi belum check-out. Status dicek ulang ke server sebelum muncul, shift malam yang selesai besok pagi ikut dihitung, dan waktu memakai WITA walaupun zona waktu HP salah.
+- Admin Web: tanda **i** dengan keterangan di setiap fitur utama.
+
+### Diubah
+- Menu Rekap Jam Kerja menjadi **Rekap Absensi** (isi tetap jam kerja), tanpa kartu ringkasan.
+- Export Excel, PDF, dan CSV didesain ulang: kop, periode, jam ditulis "x jam y menit", PDF dengan kolom tanda tangan.
+
+### Diperbaiki
+- Sakelar di halaman Konfigurasi menampilkan dua bulatan.

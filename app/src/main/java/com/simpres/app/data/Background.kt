@@ -27,7 +27,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Pekerjaan latar belakang (WorkManager), tetap jalan walaupun aplikasi ditutup:
  * 1. mengirim antrean absensi offline begitu internet tersambung,
- * 2. mengecek keputusan admin (izin, koreksi, tugas lapangan) lalu menampilkannya sebagai notifikasi HP.
+ * 2. mengecek keputusan admin (izin, koreksi, tugas lapangan) lalu menampilkannya sebagai notifikasi HP,
+ * 3. memasang pengingat check-in dan check-out dari jadwal hari ini (lihat Reminder.kt).
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -37,6 +38,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         if (Outbox.all().isNotEmpty()) Outbox.flush()
         Notifier.checkNew(applicationContext)
         Notifier.checkUpdate(applicationContext)
+        // Pengingat check-in/check-out ikut diperbarui dari jadwal hari ini, walaupun aplikasi tidak dibuka.
+        (call { today() } as? ApiResult.Ok)?.let { Reminder.plan(applicationContext, it.value.data) }
         return Result.success()
     }
 }
@@ -64,6 +67,7 @@ object Background {
     fun cancel(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
         WorkManager.getInstance(context).cancelUniqueWork(NOW)
+        Reminder.cancel(context)
     }
 }
 
@@ -109,6 +113,10 @@ object Notifier {
 
     /** Notifikasi setelah check-in/check-out berisi jam kerja hari ini. */
     fun showAttendance(context: Context, title: String, body: String) = show(context, ATTENDANCE_ID.toLong(), title, body)
+
+    /** Pengingat check-in dan check-out memakai nomor tetap, jadi pengingat baru menggantikan yang lama. */
+    fun showReminder(context: Context, kind: String, title: String, body: String) =
+        show(context, if (kind == Reminder.CHECK_IN) 900_010L else 900_011L, title, body)
 
     /**
      * Paling sering setiap 6 jam: cek rilis terbaru di GitHub. Jika ada versi baru, tampilkan notifikasi sekali

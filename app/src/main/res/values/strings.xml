@@ -523,4 +523,9 @@
     <string name="selfie_turn_off">Matikan</string>
     <string name="web_selfie_take">Ambil Foto</string>
     <string name="web_selfie_body">Tekan Ambil Foto, lalu foto wajah Anda dengan kamera depan. Foto hanya bisa dilihat admin.</string>
+    <!-- Pengingat absen (Reminder.kt). %1$s = shift dan jamnya, %2$s = jam masuk atau jam pulang. -->
+    <string name="remind_in_title">Pengingat check-in</string>
+    <string name="remind_in_body">%1$s. Jam masuk pukul %2$s, jangan lupa check-in setelah tiba di tempat kerja.</string>
+    <string name="remind_out_title">Pengingat check-out</string>
+    <string name="remind_out_body">%1$s. Sudah pukul %2$s, jangan lupa check-out sebelum pulang supaya jam kerja hari ini terhitung.</string>
 </resources>
