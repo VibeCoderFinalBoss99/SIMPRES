@@ -63,6 +63,14 @@ internal fun shiftMinutes(start: String, end: String): Int {
     return if (e > s) e - s else e + 24 * 60 - s
 }
 
+/**
+ * Cache Riwayat selama aplikasi terbuka (hanya di memori, hilang saat aplikasi ditutup).
+ * Kuncinya memuat id pegawai, jadi data tidak tercampur jika berganti akun di HP yang sama.
+ */
+private val historyCache = mutableMapOf<String, MonthData>()
+
+private fun monthKey(month: LocalDate) = "${Session.user?.id}:${Format.month(month)}"
+
 internal suspend fun loadMonth(month: LocalDate, withAttendance: Boolean): MonthData = coroutineScope {
     val key = Format.month(month)
     val att = async { if (withAttendance) call { history(key) } else null }
@@ -118,7 +126,7 @@ class HistoryFragment : BaseFragment(R.layout.fragment_history) {
     override fun onReady(view: View) {
         bindBottomNav(view, R.id.historyFragment)
         calendar = MonthCalendar(view.findViewById(R.id.calendarHost), { month = it; load(view) }, { scrollTo(view, it) })
-        singleChoice(view, R.id.tabAll, R.id.tabRoutine, R.id.tabField) { tab = it; load(view) }
+        singleChoice(view, R.id.tabAll, R.id.tabRoutine, R.id.tabField) { tab = it; load(view, refresh = false) }
         view.onClick(R.id.btnFilter) { pickMonth(view) }
         // Petunjuk muncul setelah kalender terisi, supaya sorotannya mencakup seluruh kalender.
         load(view).invokeOnCompletion { view.post {
@@ -146,13 +154,30 @@ class HistoryFragment : BaseFragment(R.layout.fragment_history) {
         }.start()
     }
 
-    private fun load(view: View) = launch {
+    /**
+     * Data bulan yang sudah pernah dibuka langsung tampil dari cache, lalu diperbarui dari server di belakang.
+     * Pindah tab Semua/Rutin/Lapangan cukup menyusun ulang dari cache tanpa mengunduh lagi.
+     */
+    private fun load(view: View, refresh: Boolean = true) = launch {
+        val key = monthKey(month)
+        val shown = month
+        val cached = historyCache[key]
+        if (cached != null) render(view, cached)
+        else view.findViewById<LinearLayout>(R.id.dayList).let { list ->
+            list.removeAllViews(); cards.clear(); list.addMessage(getString(R.string.msg_loading))
+        }
+        if (cached != null && !refresh) return@launch
+        val fresh = loadMonth(shown, withAttendance = true)
+        if (shown != month) return@launch
+        if (fresh.offline && cached != null) return@launch
+        if (!fresh.offline) historyCache[key] = fresh
+        render(view, fresh)
+    }
+
+    private fun render(view: View, data: MonthData) {
         val list = view.findViewById<LinearLayout>(R.id.dayList)
         list.removeAllViews()
         cards.clear()
-        val loading = list.addMessage(getString(R.string.msg_loading))
-        val data = loadMonth(month, withAttendance = true)
-        list.removeView(loading)
 
         val today = LocalDate.now()
         val marks = mutableMapOf<LocalDate, Mark>()
@@ -170,7 +195,7 @@ class HistoryFragment : BaseFragment(R.layout.fragment_history) {
             ))
 
         if (data.offline) {
-            list.addMessage(getString(R.string.msg_offline_list)); return@launch
+            list.addMessage(getString(R.string.msg_offline_list)); return
         }
         list.addHoursBanner(data.workMinutes(), data.requiredMinutes(today), Format.monthTitle(month))
         days.sortedDescending().forEach { d -> addCard(list, d, marks[d], data, today) }

@@ -200,7 +200,7 @@ defineScreen('history', {
         ctx.month = monthStart(new Date());
         ctx.cards = {};
         ctx.calendar = new MonthCalendar(find(view, 'calendarHost'), m => { ctx.month = m; loadHistory(view, ctx); }, d => scrollToCard(view, ctx, d, true));
-        singleChoice(view, ['tabAll', 'tabRoutine', 'tabField'], id => { ctx.tab = id; loadHistory(view, ctx); });
+        singleChoice(view, ['tabAll', 'tabRoutine', 'tabField'], id => { ctx.tab = id; loadHistory(view, ctx, false); });
         onClick(view, 'btnFilter', () => {
             const months = [...Array(12).keys()].map(i => addMonths(monthStart(new Date()), -i));
             choiceDialog(null, months.map(m => Format.monthTitle(m)), -1, i => { ctx.month = months[i]; loadHistory(view, ctx); });
@@ -222,15 +222,36 @@ function scrollToCard(view, ctx, date, pulse) {
     if (pulse) card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 280 });
 }
 
-async function loadHistory(view, ctx) {
+/**
+ * Cache Riwayat selama halaman terbuka (hanya di memori). Bulan yang sudah pernah dibuka langsung tampil,
+ * lalu diperbarui dari server di belakang. Kuncinya memuat id pegawai supaya data akun lain tidak tercampur.
+ */
+const historyCache = new Map();
+const historyKey = month => `${Session.user?.id}:${Format.month(month)}`;
+
+async function loadHistory(view, ctx, refresh = true) {
+    const month = ctx.month;
+    const key = historyKey(month);
+    const cached = historyCache.get(key);
+    if (cached) renderHistory(view, ctx, month, cached);
+    else {
+        const list = find(view, 'dayList');
+        list.innerHTML = '';
+        ctx.cards = {};
+        addMessage(list, S('msg_loading'));
+    }
+    if (cached && !refresh) return;
+    const data = await loadMonth(month, true);
+    if (!ctx.alive || month !== ctx.month) return;
+    if (data.offline && cached) return;
+    if (!data.offline) historyCache.set(key, data);
+    renderHistory(view, ctx, month, data);
+}
+
+function renderHistory(view, ctx, month, data) {
     const list = find(view, 'dayList');
     list.innerHTML = '';
     ctx.cards = {};
-    const loading = addMessage(list, S('msg_loading'));
-    const month = ctx.month;
-    const data = await loadMonth(month, true);
-    if (!ctx.alive || month !== ctx.month) return;
-    loading.remove();
     const today = today0();
     const days = daysOfMonth(month);
     const marks = {};
