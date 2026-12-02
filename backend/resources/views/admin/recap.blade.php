@@ -66,7 +66,7 @@
                 @forelse ($rows as $row)
                     @php $diff = $row->work_minutes - $row->required_minutes; @endphp
                     <tr>
-                        <td data-label="No">{{ $loop->iteration }}</td>
+                        <td data-label="No">{{ $rows->firstItem() + $loop->index }}</td>
                         <td data-label="Pegawai">
                             <a class="person" href="{{ route('admin.rekap.detail', ['user' => $row->id, 'month' => $month->format('Y-m')]) }}">
                                 <span class="avatar">{{ $initials($row->name) }}</span>
@@ -94,6 +94,7 @@
                 </tbody>
             </table>
         </div>
+        {{ $rows->links() }}
         <div class="table-foot">
             <strong>Cara membaca:</strong>
             Total jam kerja = lama dari check-in sampai check-out (tugas lapangan yang diterima dihitung sesuai jam shift; hari tanpa check-out tidak dihitung).

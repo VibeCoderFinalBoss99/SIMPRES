@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Paging;
 use App\Http\Controllers\Controller;
 use App\Models\AttendanceCorrection;
 use App\Models\FieldDuty;
@@ -35,7 +36,7 @@ class AuditController extends Controller
         [$from, $to, $action] = $this->filters($request);
 
         return view('admin.audit', [
-            'entries' => $this->entries($from, $to, $action),
+            'entries' => Paging::of($this->entries($from, $to, $action), 20),
             'from' => $from,
             'to' => $to,
             'action' => $action,

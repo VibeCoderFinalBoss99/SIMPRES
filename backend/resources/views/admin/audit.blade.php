@@ -39,6 +39,7 @@
                 </tbody>
             </table>
         </div>
-        <div class="table-foot">{{ $entries->count() }} catatan · {{ $from->translatedFormat('d M Y') }} – {{ $to->translatedFormat('d M Y') }}</div>
+        {{ $entries->links() }}
+        <div class="table-foot">{{ $entries->total() }} catatan · {{ $from->translatedFormat('d M Y') }} – {{ $to->translatedFormat('d M Y') }}</div>
     </div>
 @endsection

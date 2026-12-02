@@ -73,5 +73,6 @@ Route::prefix('admin')->group(function () {
         Route::get('/audit/csv', [AuditController::class, 'csv'])->name('admin.audit.csv');
         Route::get('/konfigurasi', [ConfigController::class, 'edit'])->name('admin.konfigurasi.edit');
         Route::put('/konfigurasi', [ConfigController::class, 'update'])->name('admin.konfigurasi.update');
+        Route::post('/konfigurasi/libur-nasional', [ConfigController::class, 'importHolidays'])->name('admin.konfigurasi.libur');
     });
 });

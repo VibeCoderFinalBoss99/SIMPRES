@@ -8,6 +8,7 @@ use App\Models\AttendanceCorrection;
 use App\Models\FieldDuty;
 use App\Models\LeaveRequest;
 use App\Services\SubmissionReviewer;
+use App\Support\Paging;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -108,13 +109,8 @@ class SubmissionController extends Controller
             return $query(self::TYPES[$type][0])->paginate(15)->withQueryString();
         }
 
-        $all = collect(self::TYPES)->flatMap(fn ($config) => $query($config[0])->get())
-            ->sortByDesc(fn ($item) => $item->created_at->timestamp)->values();
-        $page = LengthAwarePaginator::resolveCurrentPage();
-
-        return (new LengthAwarePaginator($all->forPage($page, 15)->values(), $all->count(), 15, $page, [
-            'path' => $request->url(),
-        ]))->withQueryString();
+        return Paging::of(collect(self::TYPES)->flatMap(fn ($config) => $query($config[0])->get())
+            ->sortByDesc(fn ($item) => $item->created_at->timestamp)->values());
     }
 
     /** Jumlah yang menunggu per jenis, plus total untuk tab Semua. */

@@ -41,6 +41,10 @@
                             @elseif ($type === 'list')
                                 <textarea id="{{ $key }}" name="{{ $key }}" rows="6" class="@error($key) is-invalid @enderror"
                                           placeholder="2026-12-25 Hari Raya Natal">{{ old($key, $values[$key]) }}</textarea>
+                                <div class="actions" style="flex-basis:100%;margin-top:8px">
+                                    <button type="submit" form="formLibur" class="btn secondary small">Ambil libur nasional otomatis</button>
+                                    <span class="hint" style="margin:0">Tanggal merah dan cuti bersama {{ now()->year }}-{{ now()->year + 1 }} dari kalender nasional.</span>
+                                </div>
                             @else
                                 <input type="number" id="{{ $key }}" name="{{ $key }}" min="{{ $min }}" max="{{ $max }}"
                                        value="{{ old($key, $values[$key]) }}" class="@error($key) is-invalid @enderror">
@@ -55,4 +59,6 @@
             <button type="submit" class="btn">Simpan Perubahan</button>
         </div>
     </form>
+    {{-- Form terpisah (tidak boleh di dalam form Konfigurasi) untuk tombol ambil libur nasional. --}}
+    <form id="formLibur" method="POST" action="{{ route('admin.konfigurasi.libur') }}">@csrf</form>
 @endsection

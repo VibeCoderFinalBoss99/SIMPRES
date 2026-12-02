@@ -6,8 +6,9 @@
 @php
     $locations = \App\Models\WorkLocation::orderBy('id')->get();
     $staff = $location->exists
-        ? \App\Models\User::where('work_location_id', $location->id)->where('role', 'pegawai')->orderBy('name')->get()
-        : collect();
+        ? \App\Models\User::where('work_location_id', $location->id)->where('role', 'pegawai')->orderBy('name')
+            ->paginate(15, ['*'], 'halaman')->withQueryString()
+        : \App\Support\Paging::of(collect());
 @endphp
 
 @section('content')
@@ -112,7 +113,7 @@
 
             @if ($location->exists)
                 <div class="card flush">
-                    <div class="card-head"><h2>Pegawai yang absen di lokasi ini ({{ $staff->count() }})</h2>
+                    <div class="card-head"><h2>Pegawai yang absen di lokasi ini ({{ $staff->total() }})</h2>
                         <a href="{{ route('admin.pegawai.index') }}" class="muted">Atur di Data Pegawai</a></div>
                     @forelse ($staff as $person)
                         <div class="list-row" style="padding:10px 22px">
@@ -125,6 +126,7 @@
                     @empty
                         <div class="empty">Belum ada pegawai di lokasi ini.</div>
                     @endforelse
+                    {{ $staff->links() }}
                 </div>
             @endif
         </div>

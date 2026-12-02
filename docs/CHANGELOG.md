@@ -189,3 +189,8 @@ Minggu pengujian fitur dan perbaikan bug.
 
 ### Ditambah
 - Tombol **Kirim Masukan** di kartu Bantuan halaman Profil (aplikasi Android dan web). Membuka formulir masukan untuk pengembang di browser.
+- Admin Web: tombol **Ambil libur nasional otomatis** di Konfigurasi. Tanggal merah dan cuti bersama tahun ini dan tahun depan diambil dari kalender libur nasional, digabung dengan daftar yang sudah ada. Hari Minggu tetap otomatis libur untuk pegawai Non-shift.
+- Admin Web: daftar panjang dibagi per halaman: Rekap Absensi, Roster mingguan, Audit Log, absensi hari ini di Dashboard, dan pegawai di Lokasi Kerja.
+
+### Diperbaiki
+- APK v0.5.1 dan v0.5.2 yang pertama terunggah memakai build pengujian (alamat server lokal), sehingga login gagal "Server tidak bisa dihubungi". APK v0.5.2 sudah diganti dengan build release yang benar.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Paging;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
@@ -60,7 +61,7 @@ class DashboardController extends Controller
             'pending' => $pending,
             'totalEmployees' => User::where('role', 'pegawai')->where('is_active', true)->count(),
             'today' => now(),
-            'attendances' => $attendances,
+            'attendances' => Paging::of($attendances, 10, 'absen'),
             'notYet' => $notYet,
             'counts' => [
                 'hadir' => $attendances->where('status', 'hadir')->count(),

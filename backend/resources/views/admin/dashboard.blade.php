@@ -130,6 +130,7 @@
                 </tbody>
             </table>
         </div>
+        {{ $attendances->links() }}
     </div>
 
     @if ($notYet->isNotEmpty())

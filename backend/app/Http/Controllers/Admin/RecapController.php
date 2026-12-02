@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Shift;
+use App\Support\Paging;
 use App\Models\User;
 use App\Support\PdfTable;
 use App\Support\XlsxWriter;
@@ -33,7 +34,7 @@ class RecapController extends Controller
         $type = $this->type($request);
 
         return view('admin.recap', [
-            'month' => $month, 'type' => $type, 'rows' => $this->rows($month, $type), 'shifts' => Shift::ordered(),
+            'month' => $month, 'type' => $type, 'rows' => Paging::of($this->rows($month, $type)), 'shifts' => Shift::ordered(),
         ]);
     }
 

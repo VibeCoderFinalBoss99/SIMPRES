@@ -35,7 +35,7 @@
                 </tr>
                 </thead>
                 <tbody>
-                @foreach ($employees as $employee)
+                @foreach ($weekEmployees as $employee)
                     <tr>
                         <td>
                             {{-- Klik nama untuk langsung mengatur jadwal bulan pegawai ini. --}}
@@ -61,6 +61,7 @@
                 </tbody>
             </table>
         </div>
+        {{ $weekEmployees->links() }}
         <div class="legend">Keterangan:
             <span class="badge green">Pagi</span><span class="badge amber">Siang</span><span class="badge navy">Malam</span><span class="badge purple">Tengah Malam</span><span class="badge">Libur</span><span class="badge blue">Shift lain</span>
             <span class="badge green auto">Garis putus</span> = otomatis (Non-shift selalu Pagi). Klik nama pegawai untuk mengubah jadwalnya.

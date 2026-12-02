@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Paging;
 use App\Http\Controllers\Controller;
 use App\Models\Schedule;
 use App\Models\Shift;
@@ -31,7 +32,8 @@ class ScheduleController extends Controller
         // Roster mingguan (Senin s.d. Minggu): jadwal roster ditambah jadwal tetap pegawai.
         $weekStart = Carbon::parse($request->minggu ?? now()->toDateString())->startOfWeek();
         $weekEnd = $weekStart->copy()->addDays(6);
-        $week = $employees->mapWithKeys(fn ($employee) => [$employee->id => $employee->schedulesBetween($weekStart, $weekEnd)]);
+        $weekEmployees = Paging::of($employees, 15, 'halaman');
+        $week = $weekEmployees->getCollection()->mapWithKeys(fn ($employee) => [$employee->id => $employee->schedulesBetween($weekStart, $weekEnd)]);
 
         $schedules = $selected
             ? Schedule::where('user_id', $selected->id)
@@ -47,6 +49,7 @@ class ScheduleController extends Controller
             'week' => $week,
             'days' => CarbonPeriod::create($month, $month->copy()->endOfMonth()),
             'employees' => $employees,
+            'weekEmployees' => $weekEmployees,
             'selected' => $selected,
             'schedules' => $schedules,
             'shifts' => Shift::ordered(),

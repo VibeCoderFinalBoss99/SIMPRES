@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\WorkLocation;
+use App\Support\HolidayFeed;
 use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,31 @@ class ConfigController extends Controller
         }
 
         return redirect()->route('admin.konfigurasi.edit')->with('success', 'Konfigurasi disimpan dan langsung dipakai server.');
+    }
+
+    /**
+     * Ambil hari libur nasional dan cuti bersama tahun ini dan tahun depan dari kalender publik,
+     * lalu digabung dengan daftar yang sudah ada (tanggal yang sudah tertulis tidak diubah).
+     */
+    public function importHolidays(Request $request): RedirectResponse
+    {
+        $year = (int) now()->year;
+        try {
+            $fetched = HolidayFeed::fetch([$year, $year + 1]);
+        } catch (\Throwable) {
+            return back()->with('error', 'Kalender libur nasional tidak bisa diambil. Periksa koneksi server lalu coba lagi, atau isi manual.');
+        }
+
+        $current = Settings::holidays();
+        $added = array_diff_key($fetched, $current);
+        $merged = $current + $fetched;
+        ksort($merged);
+        $lines = collect($merged)->map(fn ($name, $date) => $date.' '.$name)->implode("\n");
+        Settings::save(['holidays' => $lines], $request->user()->name);
+
+        return back()->with('success', count($added) > 0
+            ? count($added)." hari libur nasional dan cuti bersama {$year}-".($year + 1).' ditambahkan. Periksa lalu ubah jika ada keputusan pemerintah yang berbeda.'
+            : 'Daftar libur sudah lengkap, tidak ada tanggal baru.');
     }
 
     /** Setiap baris daftar libur harus diawali tanggal YYYY-MM-DD yang benar. */
