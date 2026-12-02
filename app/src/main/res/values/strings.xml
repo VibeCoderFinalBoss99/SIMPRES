@@ -467,7 +467,7 @@
     <string name="home_info_title">Informasi Pegawai</string>
     <string name="guide_quick_title">Izin, cuti, dan koreksi</string>
     <string name="guide_quick_body">Tidak bisa masuk kerja? Tekan Izin/Cuti. Lupa absen atau jam absen salah? Tekan Koreksi. Hasil dari admin muncul di notifikasi.</string>
-    <string name="change_info_body">Nama, NIP, jabatan, unit, dan nomor HP hanya bisa diubah admin. Tulis data yang perlu diubah, admin akan menerimanya di Admin Web.</string>
+    <string name="change_info_body">Nama, NIP, jabatan, dan unit hanya bisa diubah admin (nomor WhatsApp bisa Anda isi sendiri di atas). Tulis data yang perlu diubah, admin akan menerimanya di Admin Web.</string>
     <string name="change_info_hint">Contoh: Nomor HP baru 0812xxxx, jabatan sekarang Bidan Koordinator</string>
     <string name="change_info_send">Kirim ke admin</string>
     <string name="change_info_short">Tulis data yang perlu diubah.</string>
@@ -516,6 +516,11 @@
     <string name="selfie_skipped">Absen dikirim tanpa foto wajah.</string>
     <string name="selfie_taking">Ambil foto wajah dengan kamera depan…</string>
     <string name="config_selfie">Foto wajah saat absen</string>
+    <string name="config_phone">Nomor WhatsApp</string>
+    <string name="config_phone_empty">Belum diisi</string>
+    <string name="phone_dialog_body">Dipakai untuk mengirim kode jika Anda lupa kata sandi. Pastikan nomor ini aktif di WhatsApp.</string>
+    <string name="phone_dialog_hint">Contoh: 0812 3456 7890</string>
+    <string name="phone_dialog_save">Simpan</string>
     <string name="config_selfie_on">Aktif</string>
     <string name="config_selfie_off">Tidak aktif</string>
     <string name="selfie_turn_off_title">Matikan foto wajah?</string>

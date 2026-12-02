@@ -271,6 +271,30 @@ defineScreen('config', {
     onReady(view) {
         onClick(view, 'rowResetPassword', () => go('forgot'));
         onClick(view, 'rowChangeInfo', askChangeInfo);
+        // Nomor WhatsApp untuk kode lupa kata sandi, diisi sendiri oleh pegawai (hanya setelah login).
+        const phoneValue = find(view, 'tvPhoneValue');
+        const showPhone = () => setText(phoneValue, Session.user?.phone || S('config_phone_empty'));
+        showPhone();
+        onClick(view, 'rowPhone', () => {
+            const input = el(`<input type="tel" inputmode="tel" autocomplete="tel">`);
+            input.placeholder = S('phone_dialog_hint');
+            input.value = Session.user?.phone || '';
+            dialog({
+                title: S('config_phone'),
+                message: S('phone_dialog_body'),
+                body: input,
+                buttons: [
+                    { text: S('checkout_early_cancel') },
+                    { text: S('phone_dialog_save'), onClick: async () => {
+                        const r = await api.savePhone({ phone: input.value.trim() });
+                        if (!r.ok) return showFailure(r);
+                        Session.user = r.value.user;
+                        toast(r.value.message);
+                        showPhone();
+                    } },
+                ],
+            });
+        });
         const u = Session.user;
         if (u) {
             setText(find(view, 'tvUserName'), u.name);

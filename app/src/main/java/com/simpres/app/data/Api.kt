@@ -195,6 +195,7 @@ interface SimpresApi {
         @Part photo: MultipartBody.Part,
     ): AttendanceResponse
     @POST("photo-consent") suspend fun photoConsent(@Body body: Map<String, Boolean>): ConsentResponse
+    @POST("phone") suspend fun savePhone(@Body body: Map<String, String>): ConsentResponse
     @GET("attendance") suspend fun history(@Query("month") month: String): ListResponse<Attendance>
 
     @GET("schedules") suspend fun schedules(@Query("month") month: String): ListResponse<Schedule>

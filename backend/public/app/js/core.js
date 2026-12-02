@@ -84,6 +84,7 @@ const api = {
     checkIn: b => call('POST', 'attendance/check-in', b),
     checkOut: b => call('POST', 'attendance/check-out', b),
     photoConsent: b => call('POST', 'photo-consent', b),
+    savePhone: b => call('POST', 'phone', b),
     history: month => call('GET', 'attendance?month=' + month),
     schedules: month => call('GET', 'schedules?month=' + month),
     leaves: status => call('GET', 'leaves' + (status ? '?status=' + status : '')),

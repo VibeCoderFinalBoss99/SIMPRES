@@ -23,6 +23,8 @@ class ConfigFragment : BaseFragment(R.layout.fragment_config) {
     override fun onReady(view: View) {
         view.onClick(R.id.rowResetPassword) { go(R.id.forgotFragment) }
         view.onClick(R.id.rowChangeInfo) { askChangeInfo() }
+        showPhone(view)
+        view.onClick(R.id.rowPhone) { askPhone(view) }
         com.simpres.app.data.Session.user?.let { u ->
             view.findViewById<TextView>(R.id.tvUserName).text = u.name
             view.findViewById<TextView>(R.id.tvUserRole).text = listOfNotNull(u.position, u.workTypeLabel()).joinToString(" · ")
@@ -88,6 +90,44 @@ class ConfigFragment : BaseFragment(R.layout.fragment_config) {
             }
             setNegativeButton(R.string.dialog_logout_batal, null)
         }.show()
+    }
+
+    private fun showPhone(view: View) {
+        val phone = com.simpres.app.data.Session.user?.phone
+        view.findViewById<TextView>(R.id.tvPhoneValue).text = phone?.takeIf { it.isNotBlank() } ?: getString(R.string.config_phone_empty)
+    }
+
+    /** Pegawai mengisi sendiri nomor WhatsApp untuk kode lupa kata sandi (hanya bisa setelah login). */
+    private fun askPhone(view: View) {
+        val input = android.widget.EditText(requireContext()).apply {
+            hint = getString(R.string.phone_dialog_hint)
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
+            setText(com.simpres.app.data.Session.user?.phone.orEmpty())
+        }
+        val box = android.widget.FrameLayout(requireContext()).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.config_phone)
+            .setMessage(R.string.phone_dialog_body)
+            .setView(box)
+            .setNegativeButton(R.string.checkout_early_cancel, null)
+            .setPositiveButton(R.string.phone_dialog_save) { _, _ ->
+                launch {
+                    when (val r = com.simpres.app.data.call { savePhone(mapOf("phone" to input.text.toString().trim())) }) {
+                        is com.simpres.app.data.ApiResult.Ok -> {
+                            com.simpres.app.data.Session.user = r.value.user
+                            toast(r.value.message)
+                            showPhone(view)
+                        }
+                        is com.simpres.app.data.ApiResult.Failed -> alert(r.message)
+                        com.simpres.app.data.ApiResult.Offline -> alert(getString(R.string.msg_server_unreachable))
+                    }
+                }
+            }
+            .show()
     }
 
     /** Data profil hanya bisa diubah admin, jadi pegawai mengirim permintaan berisi data yang perlu diubah. */

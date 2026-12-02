@@ -38,7 +38,7 @@ class PasswordOtpController extends Controller
             'whatsapp' => $phone && WhatsApp::enabled() ? WhatsApp::mask($phone) : null,
             'whatsapp_note' => match (true) {
                 ! WhatsApp::enabled() => 'Pengiriman lewat WhatsApp belum tersedia.',
-                ! $phone => 'Nomor WhatsApp belum terdaftar. Minta admin mengisi No. HP Anda.',
+                ! $phone => 'Nomor WhatsApp belum terdaftar. Setelah masuk, isi di Profil > Pengaturan & tampilan > Nomor WhatsApp.',
                 default => null,
             },
         ]);
