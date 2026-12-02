@@ -185,6 +185,15 @@ Minggu pengujian fitur dan perbaikan bug.
 - Sakelar di halaman Konfigurasi menampilkan dua bulatan.
 - Keterangan tanda **i** di kolom Detail Rekap Absensi terpotong di tepi tabel.
 
+## [0.5.3] – 3 Desember 2026
+
+### Ditambah
+- Riwayat lebih cepat: bulan yang sudah dibuka langsung tampil dari cache lalu diperbarui dari server di belakang, pindah tab Semua/Rutin/Lapangan tanpa mengunduh ulang, dan data terakhir tetap tampil saat sinyal hilang (aplikasi Android dan web).
+- Hosting lebih aman: selalu HTTPS, header keamanan browser, file rahasia ditolak, dan alamat utama langsung membuka login Admin Web.
+
+### Diperbaiki
+- Halaman **Tentang Aplikasi** masih menampilkan teks contoh "1.0.0 (build 1)" dan "28 Okt 2026". Sekarang menampilkan versi dan tanggal rilis yang sebenarnya.
+
 ## [0.5.2] – 2 Desember 2026
 
 ### Ditambah
