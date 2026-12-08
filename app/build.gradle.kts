@@ -29,10 +29,10 @@ android {
         applicationId = "com.simpres.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "0.5.4"
+        versionCode = 17
+        versionName = "0.5.5"
         // Tanggal rilis yang tampil di halaman Tentang Aplikasi; ubah bersama versionName.
-        buildConfigField("String", "RELEASE_DATE", "\"3 Des 2026\"")
+        buildConfigField("String", "RELEASE_DATE", "\"8 Des 2026\"")
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
     }
 

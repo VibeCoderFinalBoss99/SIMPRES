@@ -453,14 +453,14 @@ class NotificationFragment : BaseFragment(R.layout.fragment_notification) {
 class ProfileFragment : BaseFragment(R.layout.fragment_profile) {
     override fun onReady(view: View) {
         bindBottomNav(view, R.id.profileFragment)
-        Session.user?.let { u ->
-            view.findViewById<TextView>(R.id.tvName).text = u.name
-            view.findViewById<TextView>(R.id.tvAvatar).text = Format.initials(u.name)
-            view.findViewById<TextView>(R.id.tvPosition).text = u.position ?: "-"
-            view.findViewById<TextView>(R.id.tvRole).text = if (u.role == "admin") "Admin" else "Pegawai"
-            view.findViewById<TextView>(R.id.tvNip).text = u.nip
-            view.findViewById<TextView>(R.id.tvWorkType).text = u.workTypeLabel()
-            view.findViewById<TextView>(R.id.tvDevice).text = android.os.Build.MODEL
+        showUser(view)
+        // Nama, jabatan, dan data lain bisa diubah admin; tampilkan yang terbaru dari server.
+        launch {
+            val r = call { me() }
+            if (r is ApiResult.Ok) {
+                Session.user = r.value.user
+                showUser(view)
+            }
         }
         view.onClick(R.id.rowPermission) { go(R.id.privacyFragment) }
         view.onClick(R.id.rowPrivacy) { go(R.id.privacyFragment) }
@@ -480,16 +480,31 @@ class ProfileFragment : BaseFragment(R.layout.fragment_profile) {
         }
     }
 
-    /** Buku panduan PDF dari server (folder public/panduan), diunduh ke folder Download HP. */
+    private fun showUser(view: View) {
+        Session.user?.let { u ->
+            view.findViewById<TextView>(R.id.tvName).text = u.name
+            view.findViewById<TextView>(R.id.tvAvatar).text = Format.initials(u.name)
+            view.findViewById<TextView>(R.id.tvPosition).text = u.position ?: "-"
+            view.findViewById<TextView>(R.id.tvRole).text = if (u.role == "admin") "Admin" else "Pegawai"
+            view.findViewById<TextView>(R.id.tvNip).text = u.nip
+            view.findViewById<TextView>(R.id.tvWorkType).text = u.workTypeLabel()
+            view.findViewById<TextView>(R.id.tvDevice).text = android.os.Build.MODEL
+        }
+    }
+
+    /**
+     * Buku panduan PDF dari server (folder public/panduan), diunduh ke folder Download HP.
+     * Nama file memakai versi aplikasi supaya tidak tertukar dengan panduan lama yang sudah ada di HP.
+     */
     private fun downloadGuide() {
-        val url = com.simpres.app.BuildConfig.API_URL.removeSuffix("/").removeSuffix("/api") + "/panduan/panduan-pegawai-simpres.pdf"
+        val url = com.simpres.app.BuildConfig.API_URL.removeSuffix("/").removeSuffix("/api") + "/panduan/panduan-pegawai-simpres.pdf?v=" + com.simpres.app.BuildConfig.VERSION_NAME
         runCatching {
             val request = android.app.DownloadManager.Request(android.net.Uri.parse(url))
                 .setTitle("Panduan Pegawai SIMPRES")
                 .setDescription("Buku panduan penggunaan aplikasi")
                 .setMimeType("application/pdf")
                 .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "Panduan-Pegawai-SIMPRES.pdf")
+                .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, "Panduan-Pegawai-SIMPRES-v${com.simpres.app.BuildConfig.VERSION_NAME}.pdf")
             requireContext().getSystemService(android.app.DownloadManager::class.java).enqueue(request)
         }.onSuccess { alert(getString(R.string.help_guide_downloading)) }
             // Jika DownloadManager tidak bisa dipakai, buka lewat browser.

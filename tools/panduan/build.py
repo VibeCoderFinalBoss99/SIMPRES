@@ -23,7 +23,7 @@ OUT = ROOT / 'backend' / 'public' / 'panduan'
 FONTS = ROOT / 'backend' / 'public' / 'fonts'
 LOGO = ROOT / 'docs' / 'logo.png'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-VERSION = '0.5.4'
+VERSION = '0.5.5'
 DATE = 'Desember 2026'
 MARKS = json.loads((SHOTS / 'marks.json').read_text(encoding='utf-8')) if (SHOTS / 'marks.json').exists() else {}
 
@@ -100,7 +100,8 @@ h1, h2, h3 { font-weight: 600; margin: 0; line-height: 1.2; }
 .box::before { position: absolute; left: 4mm; top: 3.3mm; width: 6mm; height: 6mm; border-radius: 50%; display: grid; place-items: center;
                font-weight: 600; color: #fff; font-size: 9.5pt; }
 .box b.t { display: block; font-weight: 600; margin-bottom: .5mm; }
-.tip { background: var(--green-t); color: #164D2D; } .tip::before { content: '✓'; background: var(--green); }
+.tip { background: var(--green-t); color: #164D2D; } /* Tanda centang digambar (SVG), bukan huruf, karena font Lexend tidak punya ✓ dan aplikasi PDF di HP menampilkannya sebagai '?'. */
+.tip::before { content: ''; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 70% no-repeat, var(--green); }
 .warn { background: var(--amber-t); color: var(--amber); } .warn::before { content: '!'; background: var(--gold); }
 .info { background: var(--tint); color: var(--dark); } .info::before { content: 'i'; background: var(--navy); }
 .card { border: .4mm solid var(--line); border-radius: 3.5mm; padding: 4mm 5mm; }
@@ -237,7 +238,7 @@ def toc(book, intro):
                     for n, t, s, p in book.chapters)
     how = box('info', 'Cara membaca gambar', "Pada setiap gambar, bagian yang harus ditekan diberi <b style='color:#E0241B'>kotak merah "
               "bernomor</b>. Nomornya sama dengan nomor langkah (lingkaran merah) di sebelah gambar.")
-    return f'''<section class="page"><div class="head"><div class="num">≡</div><div class="t"><small>ISI BUKU</small><h2>Daftar Isi</h2></div></div>
+    return f'''<section class="page"><div class="head"><div class="num"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div><div class="t"><small>ISI BUKU</small><h2>Daftar Isi</h2></div></div>
         <p class="lead">{intro}</p>{how}<ul class="toc">{items}</ul>{{FOOT}}</section>'''
 
 
@@ -305,7 +306,7 @@ def employee_book():
             'Notifikasi yang sama juga muncul di HP.')
         + box('info', 'Pertama kali check-in: foto wajah', 'Tekan <b>Setuju</b> lalu foto wajah dengan kamera depan, atau pilih '
               '<b>Tidak, tanpa foto</b>. Foto hanya bukti kehadiran, hanya dilihat admin, dan dihapus otomatis setelah 90 hari. '
-              'Bisa diubah di Profil → <b>Pengaturan &amp; tampilan</b>.'))
+              'Bisa diubah di Profil › <b>Pengaturan &amp; tampilan</b>.'))
 
     b.chapter('Absen Pulang (Check-out)', 'Dilakukan sebelum meninggalkan tempat kerja', side('app_07_checkout_success.png', 'Check-out berhasil',
         [('#cardWorkInfo', 1), ('#btnPrimary', 2)],
@@ -386,7 +387,7 @@ def employee_book():
             ('Check-in belum dibuka', 'Check-in baru bisa dilakukan paling cepat 60 menit sebelum jam masuk shift.'),
             ('Ada notifikasi pengingat absen', 'Aplikasi mengingatkan 15 menit sebelum jam masuk jika belum check-in, dan saat jam pulang jika belum check-out. Pastikan notifikasi SIMPRES diizinkan di HP.'),
             ('Lupa kata sandi', 'Di halaman masuk tekan Lupa kata sandi?, isi NIP atau email, pilih Kode lewat WhatsApp atau Kode lewat Email, lalu ketik kode 6 angka dan kata sandi baru.'),
-            ('Tidak mau difoto saat absen', 'Buka Profil → Pengaturan &amp; tampilan → Foto wajah saat absen, lalu matikan. Absen tetap bisa tanpa foto.'),
+            ('Tidak mau difoto saat absen', 'Buka Profil › Pengaturan &amp; tampilan › Foto wajah saat absen, lalu matikan. Absen tetap bisa tanpa foto.'),
             ('Ganti HP', 'Tekan Keluar di HP lama, pasang SIMPRES di HP baru, lalu masuk dengan akun yang sama.'),
             ('Aplikasi meminta pembaruan', 'Tekan Unduh &amp; pasang, tunggu unduhan selesai, lalu tekan Pasang. Data Anda tidak hilang.'),
         ]) + '</table>'

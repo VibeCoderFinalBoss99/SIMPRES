@@ -158,4 +158,26 @@ class EmployeeTest extends TestCase
     {
         $this->get('/admin/pegawai/create')->assertOk()->assertSee('Password awal');
     }
+
+    public function test_admin_bisa_mengganti_nomor_berkali_kali_dan_aplikasi_mendapat_nomor_terbaru(): void
+    {
+        $user = $this->makePegawai(null, ['phone' => '081111111111']);
+
+        foreach (['+62 812-2222-3333' => '081222223333', '0813 4444 5555' => '081344445555'] as $input => $saved) {
+            $this->put("/admin/pegawai/{$user->id}", $this->data([
+                'nip' => $user->nip, 'email' => $user->email, 'password' => '', 'phone' => $input,
+            ]))->assertRedirect();
+            $this->assertSame($saved, $user->fresh()->phone);
+
+            // Aplikasi pegawai mengambil data akun dari /api/me, jadi nomor baru langsung terlihat.
+            \Laravel\Sanctum\Sanctum::actingAs($user->fresh());
+            $this->getJson('/api/me')->assertOk()->assertJsonPath('user.phone', $saved);
+            $this->actingAs($this->admin);
+        }
+
+        $this->put("/admin/pegawai/{$user->id}", $this->data([
+            'nip' => $user->nip, 'email' => $user->email, 'password' => '', 'phone' => '12345',
+        ]))->assertSessionHasErrors('phone');
+        $this->assertSame('081344445555', $user->fresh()->phone);
+    }
 }

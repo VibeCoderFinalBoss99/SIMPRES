@@ -185,6 +185,13 @@ Minggu pengujian fitur dan perbaikan bug.
 - Sakelar di halaman Konfigurasi menampilkan dua bulatan.
 - Keterangan tanda **i** di kolom Detail Rekap Absensi terpotong di tepi tabel.
 
+## [0.5.5] – 8 Desember 2026
+
+### Diperbaiki
+- **Nomor WhatsApp (dan data akun lain) yang diganti admin langsung terlihat di aplikasi.** Halaman Profil dan Pengaturan mengambil data akun terbaru dari server setiap kali dibuka (Android dan web). Admin bisa mengganti nomor pegawai berapa kali pun.
+- Nomor HP yang diisi admin di Data Pegawai disimpan dengan format yang sama seperti di aplikasi (0812...). Nomor yang tidak valid ditolak.
+- Buku panduan: tanda centang, panah, dan ikon Daftar Isi tidak lagi tampil sebagai "?" di aplikasi PDF HP. File unduhan dari aplikasi memakai nama versi (Panduan-Pegawai-SIMPRES-v0.5.5.pdf) supaya tidak tertukar dengan panduan lama.
+
 ## [0.5.4] – 3 Desember 2026
 
 ### Ditambah

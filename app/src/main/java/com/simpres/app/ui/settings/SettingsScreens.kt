@@ -23,11 +23,15 @@ class ConfigFragment : BaseFragment(R.layout.fragment_config) {
     override fun onReady(view: View) {
         view.onClick(R.id.rowResetPassword) { go(R.id.forgotFragment) }
         view.onClick(R.id.rowChangeInfo) { askChangeInfo() }
-        showPhone(view)
         view.onClick(R.id.rowPhone) { askPhone(view) }
-        com.simpres.app.data.Session.user?.let { u ->
-            view.findViewById<TextView>(R.id.tvUserName).text = u.name
-            view.findViewById<TextView>(R.id.tvUserRole).text = listOfNotNull(u.position, u.workTypeLabel()).joinToString(" · ")
+        showUser(view)
+        // Data akun bisa diubah admin (misalnya nomor WhatsApp), jadi ambil yang terbaru dari server.
+        launch {
+            val r = com.simpres.app.data.call { me() }
+            if (r is com.simpres.app.data.ApiResult.Ok) {
+                com.simpres.app.data.Session.user = r.value.user
+                showUser(view)
+            }
         }
 
         // Mode tampilan: Ikuti sistem / Terang / Gelap. Layar langsung berganti setelah dipilih.
@@ -90,6 +94,14 @@ class ConfigFragment : BaseFragment(R.layout.fragment_config) {
             }
             setNegativeButton(R.string.dialog_logout_batal, null)
         }.show()
+    }
+
+    private fun showUser(view: View) {
+        showPhone(view)
+        com.simpres.app.data.Session.user?.let { u ->
+            view.findViewById<TextView>(R.id.tvUserName).text = u.name
+            view.findViewById<TextView>(R.id.tvUserRole).text = listOfNotNull(u.position, u.workTypeLabel()).joinToString(" · ")
+        }
     }
 
     private fun showPhone(view: View) {

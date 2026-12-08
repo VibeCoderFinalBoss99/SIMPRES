@@ -7,7 +7,7 @@
 
 const API_URL = new URL('../api/', location.href).href;
 /** Versi tampilan web (sama dengan versi aplikasi Android). */
-const WEB_VERSION = '0.5.4';
+const WEB_VERSION = '0.5.5';
 /** Tanggal rilis yang tampil di halaman Tentang Aplikasi (sama dengan RELEASE_DATE di Android). */
 const WEB_RELEASE_DATE = '3 Des 2026';
 

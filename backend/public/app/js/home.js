@@ -481,8 +481,9 @@ defineScreen('profile', {
     layout: 'fragment_profile',
     onReady(view) {
         bindBottomNav(view, 'profile');
-        const u = Session.user;
-        if (u) {
+        const showUser = () => {
+            const u = Session.user;
+            if (!u) return;
             setText(find(view, 'tvName'), u.name);
             setText(find(view, 'tvAvatar'), Format.initials(u.name));
             setText(find(view, 'tvPosition'), u.position || '-');
@@ -490,7 +491,10 @@ defineScreen('profile', {
             setText(find(view, 'tvNip'), u.nip);
             setText(find(view, 'tvWorkType'), workTypeLabel(u));
             setText(find(view, 'tvDevice'), deviceName());
-        }
+        };
+        showUser();
+        // Data akun bisa diubah admin; tampilkan yang terbaru dari server.
+        api.me().then(r => { if (r.ok) { Session.user = r.value.user; showUser(); } });
         onClick(view, 'rowPermission', () => go('privacy'));
         onClick(view, 'rowPrivacy', () => go('privacy'));
         onClick(view, 'rowSettings', () => go('config'));
@@ -499,7 +503,7 @@ defineScreen('profile', {
         onClick(view, 'tvShowGuide', () => { CoachMarks.reset(); backTo('home'); });
         setText(find(view, 'tvVersion'), S('help_version', 'web ' + WEB_VERSION));
         // Buku panduan PDF dibuka di tab baru (bisa disimpan atau dibagikan dari sana).
-        onClick(view, 'btnGuidePdf', () => window.open(new URL('../panduan/panduan-pegawai-simpres.pdf', location.href).href, '_blank'));
+        onClick(view, 'btnGuidePdf', () => window.open(new URL(`../panduan/panduan-pegawai-simpres.pdf?v=${WEB_VERSION}`, location.href).href, '_blank'));
         onClick(view, 'btnCheckUpdate', checkWebUpdate);
         onClick(view, 'btnFeedback', () => window.open(S('feedback_url'), '_blank', 'noopener'));
     },

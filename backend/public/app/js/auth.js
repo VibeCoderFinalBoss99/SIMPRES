@@ -274,7 +274,16 @@ defineScreen('config', {
         // Nomor WhatsApp untuk kode lupa kata sandi, diisi sendiri oleh pegawai (hanya setelah login).
         const phoneValue = find(view, 'tvPhoneValue');
         const showPhone = () => setText(phoneValue, Session.user?.phone || S('config_phone_empty'));
-        showPhone();
+        const showUser = () => {
+            showPhone();
+            const u = Session.user;
+            if (!u) return;
+            setText(find(view, 'tvUserName'), u.name);
+            setText(find(view, 'tvUserRole'), [u.position, workTypeLabel(u)].filter(Boolean).join(' · '));
+        };
+        showUser();
+        // Nomor bisa diganti admin kapan saja, jadi ambil data akun terbaru dari server.
+        api.me().then(r => { if (r.ok) { Session.user = r.value.user; showUser(); } });
         onClick(view, 'rowPhone', () => {
             const input = el(`<input type="tel" inputmode="tel" autocomplete="tel">`);
             input.placeholder = S('phone_dialog_hint');
@@ -295,11 +304,6 @@ defineScreen('config', {
                 ],
             });
         });
-        const u = Session.user;
-        if (u) {
-            setText(find(view, 'tvUserName'), u.name);
-            setText(find(view, 'tvUserRole'), [u.position, workTypeLabel(u)].filter(Boolean).join(' · '));
-        }
         const themeValue = find(view, 'tvThemeValue');
         setText(themeValue, ThemeMode.label());
         onClick(view, 'rowTheme', () => {
