@@ -120,8 +120,8 @@ def app_shots(browser):
     token = ev("""async () => { const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
         body: JSON.stringify({email:'budi@simpres.test', password:'simpres123', device_name:'panduan'})}); return r.json(); }""")
     ev("d => { Session.save(d.token, d.user); }", token)
-    # Dialog foto wajah saat absen dilewati supaya tidak menutupi layar berikutnya.
-    ev("() => store.set('selfie_declined_' + Session.user.id, true)")
+    # Foto wajah wajib saat absen; kamera tidak ada di browser otomatis, jadi diganti foto contoh kecil.
+    ev("() => { window.takeSelfie = () => Promise.resolve(new Blob([new Uint8Array([255, 216, 255, 217])], {type: 'image/jpeg'})); }")
     # Petunjuk di layar: hanya Beranda yang ditampilkan dulu (gambar langkah sambutan).
     ev("() => { CoachMarks.reset(); ['outside','field_duty','history'].forEach(k => store.set('guide_' + k, true)); reset('home', 'home'); }")
     shot('03_guide_welcome', 2500)
@@ -185,13 +185,17 @@ def admin_shots(browser):
     ctx = browser.new_context(viewport={'width': 1200, 'height': 860}, device_scale_factor=2, locale='id-ID', timezone_id='Asia/Makassar')
     page = ctx.new_page()
 
-    def shot(name, url=None, wait=1200, full=False, selector=None, scroll=None, sidebar=False):
+    def shot(name, url=None, wait=1200, full=False, selector=None, scroll=None, sidebar=False, tall=False):
         if url:
             page.goto(BASE + url)
         page.wait_for_timeout(wait)
         if not sidebar:
             page.add_style_tag(content='.sidebar{display:none!important} .main{padding:22px 26px 30px}')
             page.wait_for_timeout(300)
+        if tall:
+            # Layar dibuat setinggi halaman supaya tombol di bagian bawah ikut terfoto dan diberi penanda.
+            page.set_viewport_size({'width': 1200, 'height': page.evaluate('document.documentElement.scrollHeight')})
+            page.wait_for_timeout(400)
         if scroll:
             page.evaluate(f"document.querySelector('{scroll}').scrollIntoView({{block: 'start'}}); window.scrollBy(0, -16)")
             page.wait_for_timeout(400)
@@ -200,6 +204,8 @@ def admin_shots(browser):
         else:
             page.screenshot(path=str(OUT / f'admin_{name}.png'), full_page=full)
             collect(page, f'admin_{name}')
+        if tall:
+            page.set_viewport_size({'width': 1200, 'height': 860})
 
     page.goto(BASE + '/admin/login')
     page.fill('#email', 'admin@simpres.test')
@@ -227,11 +233,11 @@ def admin_shots(browser):
     if first.count():
         first.click()
         page.wait_for_load_state('networkidle')
-        shot('11_submission_detail', wait=1000)
+        shot('11_submission_detail', wait=1000, tall=True)
     shot('12_recap_nonshift', '/admin/rekap?month=2026-11&jenis=non_shift')
     shot('13_recap_shift', '/admin/rekap?month=2026-11&jenis=shift')
     shot('13b_recap_detail', '/admin/rekap/pegawai/2?month=2026-11')
-    shot('14_config', '/admin/konfigurasi')
+    shot('14_config', '/admin/konfigurasi', tall=True)
     shot('15_audit', '/admin/audit')
     ctx.close()
 

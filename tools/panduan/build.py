@@ -23,7 +23,7 @@ OUT = ROOT / 'backend' / 'public' / 'panduan'
 FONTS = ROOT / 'backend' / 'public' / 'fonts'
 LOGO = ROOT / 'docs' / 'logo.png'
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-VERSION = '0.5.5'
+VERSION = '0.5.6'
 DATE = 'Desember 2026'
 MARKS = json.loads((SHOTS / 'marks.json').read_text(encoding='utf-8')) if (SHOTS / 'marks.json').exists() else {}
 
@@ -386,8 +386,8 @@ def employee_book():
             ('Check-in belum dibuka', 'Check-in baru bisa dilakukan paling cepat 60 menit sebelum jam masuk shift.'),
             ('Ada notifikasi pengingat absen', 'Aplikasi mengingatkan 15 menit sebelum jam masuk jika belum check-in, dan saat jam pulang jika belum check-out. Pastikan notifikasi SIMPRES diizinkan di HP.'),
             ('Lupa kata sandi', 'Di halaman masuk tekan Lupa kata sandi?, isi NIP atau email, pilih Kode lewat WhatsApp atau Kode lewat Email, lalu ketik kode 6 angka dan kata sandi baru.'),
-            ('Kamera tidak terbuka saat absen', 'Foto wajah wajib. Buka Profil › Izin &amp; Privasi, tekan Buka Pengaturan Android, izinkan Kamera, lalu coba absen lagi.'),
-            ('Ganti HP atau HP rusak', 'Pasang SIMPRES di HP lain lalu masuk dengan akun yang sama. Akun tidak dikunci ke satu HP. Jika HP lama masih bisa dipakai, tekan Keluar di sana.'),
+            ('Kamera tidak terbuka saat absen', 'Izinkan Kamera lewat Profil › Izin &amp; Privasi › Buka Pengaturan Android, lalu coba absen lagi.'),
+            ('Ganti HP atau HP rusak', 'Pasang SIMPRES di HP lain, lalu masuk dengan akun yang sama. Akun tidak dikunci ke satu HP.'),
             ('Aplikasi meminta pembaruan', 'Tekan Unduh &amp; pasang, tunggu unduhan selesai, lalu tekan Pasang. Data Anda tidak hilang.'),
         ]) + '</table>'
         + box('info', 'Masih butuh bantuan?', 'Hubungi admin kepegawaian UPTD Puskesmas Simbang.'))
