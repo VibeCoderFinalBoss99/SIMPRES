@@ -42,6 +42,7 @@ class LocationShiftScheduleTest extends TestCase
         Sanctum::actingAs($siti);
         $this->postJson('/api/attendance/check-in', [
             'latitude' => -6.9010800, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false,
+            'photo' => $this->selfie(),
         ])->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'maksimal 100 m'));
     }
 

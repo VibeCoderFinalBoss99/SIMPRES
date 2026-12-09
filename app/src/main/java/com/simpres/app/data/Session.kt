@@ -30,15 +30,25 @@ object Session {
 }
 
 /** Attendance that could not be sent because there was no connection. Sent again later. */
-data class PendingAttendance(val kind: String, val body: LocationBody, val savedAt: String)
+/** [photo] = nama file foto wajah di folder private aplikasi (files/outbox). Wajib dikirim bersama absen. */
+data class PendingAttendance(val kind: String, val body: LocationBody, val savedAt: String, val photo: String? = null)
 
 object Outbox {
     private lateinit var prefs: SharedPreferences
+    private lateinit var dir: java.io.File
     private val gson = Gson()
     private val listType = object : TypeToken<List<PendingAttendance>>() {}.type
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("simpres_outbox", Context.MODE_PRIVATE)
+        dir = java.io.File(context.filesDir, "outbox").apply { mkdirs() }
+    }
+
+    /** Simpan absen beserta foto wajahnya; foto disimpan di folder private aplikasi, bukan Galeri. */
+    fun add(kind: String, body: LocationBody, savedAt: String, jpeg: ByteArray) {
+        val name = "${body.clientUuid ?: newUuid()}.jpg"
+        java.io.File(dir, name).writeBytes(jpeg)
+        add(PendingAttendance(kind, body, savedAt, name))
     }
 
     fun all(): List<PendingAttendance> =
@@ -46,7 +56,10 @@ object Outbox {
 
     fun add(item: PendingAttendance) = save(all() + item)
 
-    fun remove(item: PendingAttendance) = save(all().filterNot { it.body.clientUuid == item.body.clientUuid })
+    fun remove(item: PendingAttendance) {
+        item.photo?.let { java.io.File(dir, it).delete() }
+        save(all().filterNot { it.body.clientUuid == item.body.clientUuid })
+    }
 
     var lastSync: String?
         get() = prefs.getString("last_sync", null)
@@ -63,7 +76,12 @@ object Outbox {
     suspend fun flush(): Int {
         var done = 0
         for (item in all()) {
-            val result = call { if (item.kind == "check-out") checkOut(item.body) else checkIn(item.body) }
+            // Antrean dari versi lama tanpa foto akan ditolak server (foto wajib) lalu dibuang.
+            val jpeg = item.photo?.let { java.io.File(dir, it) }?.takeIf { it.exists() }?.readBytes()
+            val result = call {
+                if (jpeg != null) sendAttendance(item.kind, item.body, jpeg)
+                else if (item.kind == "check-out") checkOut(item.body) else checkIn(item.body)
+            }
             when (result) {
                 is ApiResult.Ok, is ApiResult.Failed -> { remove(item); done++ }
                 ApiResult.Offline -> return done

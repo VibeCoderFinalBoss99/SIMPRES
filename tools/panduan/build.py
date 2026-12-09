@@ -304,9 +304,8 @@ def employee_book():
             'Tunggu beberapa detik selagi aplikasi mencari lokasi Anda dan mengirim absen.',
             'Muncul <b>Check-in berhasil!</b> dan kotak <b>jam kerja hari ini</b> (contoh: 07.30–14.00, 6 jam 30 menit). '
             'Notifikasi yang sama juga muncul di HP.')
-        + box('info', 'Pertama kali check-in: foto wajah', 'Tekan <b>Setuju</b> lalu foto wajah dengan kamera depan, atau pilih '
-              '<b>Tidak, tanpa foto</b>. Foto hanya bukti kehadiran, hanya dilihat admin, dan dihapus otomatis setelah 90 hari. '
-              'Bisa diubah di Profil › <b>Pengaturan &amp; tampilan</b>.'))
+        + box('info', 'Setiap absen wajib foto wajah', 'Kamera depan terbuka otomatis sebelum lokasi dikirim. Foto hanya bukti '
+              'kehadiran, hanya dilihat admin, dan dihapus otomatis setelah 90 hari. Absen tanpa foto tidak bisa dikirim.'))
 
     b.chapter('Absen Pulang (Check-out)', 'Dilakukan sebelum meninggalkan tempat kerja', side('app_07_checkout_success.png', 'Check-out berhasil',
         [('#cardWorkInfo', 1), ('#btnPrimary', 2)],
@@ -387,8 +386,8 @@ def employee_book():
             ('Check-in belum dibuka', 'Check-in baru bisa dilakukan paling cepat 60 menit sebelum jam masuk shift.'),
             ('Ada notifikasi pengingat absen', 'Aplikasi mengingatkan 15 menit sebelum jam masuk jika belum check-in, dan saat jam pulang jika belum check-out. Pastikan notifikasi SIMPRES diizinkan di HP.'),
             ('Lupa kata sandi', 'Di halaman masuk tekan Lupa kata sandi?, isi NIP atau email, pilih Kode lewat WhatsApp atau Kode lewat Email, lalu ketik kode 6 angka dan kata sandi baru.'),
-            ('Tidak mau difoto saat absen', 'Buka Profil › Pengaturan &amp; tampilan › Foto wajah saat absen, lalu matikan. Absen tetap bisa tanpa foto.'),
-            ('Ganti HP', 'Tekan Keluar di HP lama, pasang SIMPRES di HP baru, lalu masuk dengan akun yang sama.'),
+            ('Kamera tidak terbuka saat absen', 'Foto wajah wajib. Buka Profil › Izin &amp; Privasi, tekan Buka Pengaturan Android, izinkan Kamera, lalu coba absen lagi.'),
+            ('Ganti HP atau HP rusak', 'Pasang SIMPRES di HP lain lalu masuk dengan akun yang sama. Akun tidak dikunci ke satu HP. Jika HP lama masih bisa dipakai, tekan Keluar di sana.'),
             ('Aplikasi meminta pembaruan', 'Tekan Unduh &amp; pasang, tunggu unduhan selesai, lalu tekan Pasang. Data Anda tidak hilang.'),
         ]) + '</table>'
         + box('info', 'Masih butuh bantuan?', 'Hubungi admin kepegawaian UPTD Puskesmas Simbang.'))

@@ -64,6 +64,7 @@
     <string name="common_detail_izin">Detail Izin</string>
     <string name="common_di_dalam_area">Di dalam area</string>
     <string name="common_diizinkan">Diizinkan</string>
+    <string name="common_belum_diizinkan">Belum diizinkan</string>
     <string name="common_diterima">Diterima</string>
     <string name="common_ditolak">Ditolak</string>
     <string name="common_hari_ini">Hari ini</string>
@@ -374,7 +375,7 @@
     <string name="privacy_data_disimpan_sesuai_kebijakan">Data disimpan sesuai kebijakan retensi yang disepakati Puskesmas.</string>
     <string name="privacy_foto_tugas_lapangan_hanya">Foto tugas lapangan hanya dapat dilihat pihak yang berwenang.</string>
     <string name="privacy_hanya_saat_aplikasi_digunakan">Hanya saat aplikasi digunakan</string>
-    <string name="privacy_hanya_untuk_foto_tugas">Hanya untuk foto tugas lapangan</string>
+    <string name="privacy_hanya_untuk_foto_tugas">Foto wajah saat absen dan foto tugas lapangan</string>
     <string name="privacy_hasil_absensi_dan_izin">Hasil absensi dan izin</string>
     <string name="privacy_izin_aplikasi">Izin aplikasi</string>
     <string name="privacy_izin_privasi">Izin &amp; Privasi</string>
@@ -382,7 +383,7 @@
     <string name="privacy_lokasi_hanya_diambil_saat">Lokasi hanya diambil saat absen, tidak dilacak sepanjang hari.</string>
     <string name="profile_19900512_201503_2_001">19900512 201503 2 001</string>
     <string name="profile_ajukan_dan_pantau_izin">Ajukan dan pantau izin kamu</string>
-    <string name="profile_diizinkan_saat_aplikasi_digunaka">Diizinkan saat aplikasi digunakan</string>
+    <string name="profile_diizinkan_saat_aplikasi_digunaka">Lihat status izin lokasi, kamera, dan notifikasi</string>
     <string name="profile_izin_lokasi_kamera">Izin lokasi &amp; kamera</string>
     <string name="profile_lokasi_hanya_diambil_saat">Lokasi hanya diambil saat absen</string>
     <string name="profile_nip">NIP</string>
@@ -510,8 +511,15 @@
     <string name="otp_tip">Tidak menerima kode? Periksa folder spam email, atau tunggu sebentar lalu tekan Kirim ulang kode.</string>
     <!-- Selfie saat absen (bukti kehadiran, bukan pengenalan wajah). -->
     <string name="selfie_consent_title">Foto wajah saat absen</string>
-    <string name="selfie_consent_body">Untuk mencegah titip absen, SIMPRES akan mengambil foto wajah Anda dengan kamera depan setiap check-in dan check-out.\n\n• Foto hanya bisa dilihat admin Puskesmas.\n• Foto bukan untuk pengenalan wajah otomatis.\n• Foto dihapus otomatis setelah 90 hari.\n• Anda bisa mengubah pilihan ini kapan saja di Profil → Pengaturan &amp; tampilan.\n\nJika tidak setuju, absen tetap bisa dilakukan tanpa foto.</string>
-    <string name="selfie_agree">Setuju</string>
+    <string name="selfie_consent_body">Untuk mencegah titip absen, setiap check-in dan check-out wajib dengan foto wajah dari kamera depan.
+
+• Foto hanya bisa dilihat admin Puskesmas.
+• Foto bukan untuk pengenalan wajah otomatis.
+• Foto dihapus otomatis setelah 90 hari.
+
+Absen tanpa foto tidak bisa dikirim.</string>
+    <string name="selfie_agree">Mengerti</string>
+    <string name="selfie_required">Absen wajib dengan foto wajah. Izinkan kamera, lalu tekan Coba lagi untuk mengambil foto.</string>
     <string name="selfie_decline">Tidak, tanpa foto</string>
     <string name="selfie_skipped">Absen dikirim tanpa foto wajah.</string>
     <string name="selfie_taking">Ambil foto wajah dengan kamera depan…</string>

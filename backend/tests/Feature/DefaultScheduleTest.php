@@ -27,7 +27,7 @@ class DefaultScheduleTest extends TestCase
 
     private function gps(): array
     {
-        return ['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false];
+        return ['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false, 'photo' => $this->selfie()];
     }
 
     public function test_tanpa_roster_pegawai_non_shift_memakai_shift_tetap(): void

@@ -7,9 +7,9 @@
 
 const API_URL = new URL('../api/', location.href).href;
 /** Versi tampilan web (sama dengan versi aplikasi Android). */
-const WEB_VERSION = '0.5.5';
+const WEB_VERSION = '0.5.6';
 /** Tanggal rilis yang tampil di halaman Tentang Aplikasi (sama dengan RELEASE_DATE di Android). */
-const WEB_RELEASE_DATE = '3 Des 2026';
+const WEB_RELEASE_DATE = '10 Des 2026';
 
 // ------------------------------------------------------------------ teks dan ikon dari res Android
 /** getString(R.string.x, a, b) dengan format %1$s / %d / %s seperti Android. */
@@ -115,7 +115,9 @@ const Outbox = {
     async flush() {
         let done = 0;
         for (const item of this.all()) {
-            const r = item.kind === 'check-out' ? await api.checkOut(item.body) : await api.checkIn(item.body);
+            // Foto wajah ikut tersimpan di antrean (data URL). Antrean lama tanpa foto ditolak server lalu dibuang.
+            const payload = item.photo ? attendanceForm(item.body, dataUrlToBlob(item.photo)) : item.body;
+            const r = item.kind === 'check-out' ? await api.checkOut(payload) : await api.checkIn(payload);
             if (r.offline) return done;
             this.remove(item); done++;
         }
@@ -123,6 +125,22 @@ const Outbox = {
         return done;
     },
 };
+
+/** Data absen + foto sebagai form (boolean ditulis 1/0 supaya lolos validasi server). */
+function attendanceForm(body, photo) {
+    const form = new FormData();
+    Object.entries(body).forEach(([k, v]) => { if (v !== null && v !== undefined) form.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : v); });
+    form.append('photo', photo, 'selfie.jpg');
+    return form;
+}
+function blobToDataUrl(blob) {
+    return new Promise(resolve => { const r = new FileReader(); r.onload = () => resolve(r.result); r.readAsDataURL(blob); });
+}
+function dataUrlToBlob(url) {
+    const [head, b64] = url.split(',');
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    return new Blob([bytes], { type: head.slice(5, head.indexOf(';')) });
+}
 
 // ------------------------------------------------------------------ format (Format.kt)
 const ID_DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];

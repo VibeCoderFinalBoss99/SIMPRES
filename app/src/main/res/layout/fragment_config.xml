@@ -122,44 +122,6 @@
                     android:tint="@color/ink_faint"
                     android:importantForAccessibility="no" />
             </LinearLayout>
-            <LinearLayout
-                android:id="@+id/rowSelfie"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="56dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="@drawable/bg_card"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
-                android:layout_marginTop="12dp">
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:src="@drawable/ic_camera"
-                    android:tint="@color/ink_muted"
-                    android:importantForAccessibility="no" />
-                <TextView
-                    style="@style/T.Body"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:text="@string/config_selfie"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1" />
-                <TextView
-                    android:id="@+id/tvSelfieValue"
-                    style="@style/T.Label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/primary_on_tint" />
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_chevron_right"
-                    android:layout_marginStart="8dp"
-                    android:tint="@color/ink_faint"
-                    android:importantForAccessibility="no" />
-            </LinearLayout>
             <TextView
                 style="@style/T.Section"
                 android:layout_width="wrap_content"

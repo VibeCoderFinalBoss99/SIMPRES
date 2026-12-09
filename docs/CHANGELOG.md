@@ -185,6 +185,17 @@ Minggu pengujian fitur dan perbaikan bug.
 - Sakelar di halaman Konfigurasi menampilkan dua bulatan.
 - Keterangan tanda **i** di kolom Detail Rekap Absensi terpotong di tepi tabel.
 
+## [0.5.6] – 10 Desember 2026
+
+### Diubah
+- **Foto wajah wajib setiap check-in dan check-out** (Android dan web), supaya tidak bisa titip absen. Pilihan "Tidak, tanpa foto" dan menu Foto wajah saat absen di Pengaturan dihapus. Server menolak absen tanpa foto dengan pesan yang jelas, termasuk dari aplikasi versi lama.
+- Absen yang tersimpan offline ikut menyimpan foto wajahnya (di folder private aplikasi), lalu terkirim bersama foto saat internet kembali.
+- Admin Web: keterangan "Foto wajah: setuju/belum setuju" di Data Pegawai dihapus karena foto sekarang wajib untuk semua.
+- Akun tetap tidak dikunci ke satu HP: jika HP rusak, pegawai cukup masuk di HP lain.
+
+### Diperbaiki
+- Halaman **Izin & Privasi** menampilkan status izin Lokasi, Kamera, dan Notifikasi yang sebenarnya (Diizinkan / Belum diizinkan). Sebelumnya selalu tertulis "Diizinkan" walaupun izin belum diberikan.
+
 ## [0.5.5] – 8 Desember 2026
 
 ### Diperbaiki

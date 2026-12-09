@@ -29,11 +29,11 @@ class WorkHoursAndNightShiftTest extends TestCase
         $budi = $this->makePegawai(null, ['default_shift_id' => $pagi->id, 'created_at' => '2026-10-01 08:00:00']);
         Sanctum::actingAs($budi);
 
-        $this->postJson('/api/attendance/check-in', self::GPS)->assertCreated()
+        $this->postJson('/api/attendance/check-in', [...self::GPS, 'photo' => $this->selfie()])->assertCreated()
             ->assertJsonPath('work_info', 'Jam kerja Anda hari ini 07:30–14:00 (6 jam 30 menit).');
 
         $this->travelTo(now()->setTime(14, 5));
-        $this->postJson('/api/attendance/check-out', self::GPS)->assertOk()
+        $this->postJson('/api/attendance/check-out', [...self::GPS, 'photo' => $this->selfie()])->assertOk()
             ->assertJsonPath('work_info', 'Hari ini Anda bekerja 6 jam 40 menit.')
             ->assertJsonPath('data.work_minutes', 400);
     }
@@ -86,11 +86,11 @@ class WorkHoursAndNightShiftTest extends TestCase
         Schedule::create(['user_id' => $siti->id, 'shift_id' => $malam->id, 'date' => '2026-11-17']);
         Sanctum::actingAs($siti);
 
-        $this->postJson('/api/attendance/check-in', self::GPS)->assertCreated()->assertJsonPath('data.date', '2026-11-17');
+        $this->postJson('/api/attendance/check-in', [...self::GPS, 'photo' => $this->selfie()])->assertCreated()->assertJsonPath('data.date', '2026-11-17');
 
         $this->travelTo(now()->setDate(2026, 11, 18)->setTime(7, 2));
         $this->getJson('/api/attendance/today')->assertJsonPath('data.date', '2026-11-17')->assertJsonPath('data.has_checked_in', true);
-        $this->postJson('/api/attendance/check-out', self::GPS)->assertOk()
+        $this->postJson('/api/attendance/check-out', [...self::GPS, 'photo' => $this->selfie()])->assertOk()
             ->assertJsonPath('data.date', '2026-11-17')
             ->assertJsonPath('work_info', 'Hari ini Anda bekerja 10 jam 12 menit.');
     }
@@ -106,13 +106,13 @@ class WorkHoursAndNightShiftTest extends TestCase
 
         $this->getJson('/api/attendance/today')->assertJsonPath('data.date', '2026-11-18')
             ->assertJsonPath('data.schedule.shift', 'Tengah Malam');
-        $this->postJson('/api/attendance/check-in', self::GPS)->assertCreated()
+        $this->postJson('/api/attendance/check-in', [...self::GPS, 'photo' => $this->selfie()])->assertCreated()
             ->assertJsonPath('data.date', '2026-11-18')
             ->assertJsonPath('data.status', 'hadir')
             ->assertJsonPath('work_info', 'Jam kerja Anda hari ini 00:00–07:30 (7 jam 30 menit).');
 
         $this->travelTo(now()->setDate(2026, 11, 18)->setTime(7, 31));
-        $this->postJson('/api/attendance/check-out', self::GPS)->assertOk()->assertJsonPath('data.date', '2026-11-18');
+        $this->postJson('/api/attendance/check-out', [...self::GPS, 'photo' => $this->selfie()])->assertOk()->assertJsonPath('data.date', '2026-11-18');
     }
 
     public function test_tengah_malam_terlambat_dihitung_dari_pukul_00(): void
@@ -123,7 +123,7 @@ class WorkHoursAndNightShiftTest extends TestCase
         Schedule::create(['user_id' => $siti->id, 'shift_id' => $tengah->id, 'date' => '2026-11-18']);
         Sanctum::actingAs($siti);
 
-        $this->postJson('/api/attendance/check-in', self::GPS)->assertCreated()
+        $this->postJson('/api/attendance/check-in', [...self::GPS, 'photo' => $this->selfie()])->assertCreated()
             ->assertJsonPath('data.status', 'terlambat')->assertJsonPath('data.late_minutes', 25);
     }
 

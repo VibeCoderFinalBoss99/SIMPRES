@@ -49,51 +49,10 @@ class ConfigFragment : BaseFragment(R.layout.fragment_config) {
                 .show()
         }
 
-        showSelfie(view)
-        view.onClick(R.id.rowSelfie) { toggleSelfie(view) }
-
         view.onClick(R.id.btnSave) {
             toast(R.string.msg_saved)
             findNavController().popBackStack()
         }
-    }
-
-    private fun showSelfie(view: View) {
-        val on = com.simpres.app.data.Session.user?.photoConsent == true
-        view.findViewById<TextView>(R.id.tvSelfieValue).setText(if (on) R.string.config_selfie_on else R.string.config_selfie_off)
-    }
-
-    /** Pegawai bisa menyetujui atau menarik persetujuan foto wajah kapan saja (UU PDP). */
-    private fun toggleSelfie(view: View) {
-        val user = com.simpres.app.data.Session.user ?: return
-        val turnOn = !user.photoConsent
-        val send = {
-            launch {
-                when (val r = com.simpres.app.data.call { photoConsent(mapOf("agree" to turnOn)) }) {
-                    is com.simpres.app.data.ApiResult.Ok -> {
-                        com.simpres.app.data.Session.user = r.value.user
-                        requireContext().getSharedPreferences("simpres_selfie", android.content.Context.MODE_PRIVATE)
-                            .edit().putBoolean("declined_${user.id}", !turnOn).apply()
-                        toast(r.value.message)
-                        showSelfie(view)
-                    }
-                    is com.simpres.app.data.ApiResult.Failed -> alert(r.message)
-                    com.simpres.app.data.ApiResult.Offline -> alert(getString(R.string.msg_server_unreachable))
-                }
-            }
-        }
-        AlertDialog.Builder(requireContext()).apply {
-            if (turnOn) {
-                setTitle(R.string.selfie_consent_title)
-                setMessage(R.string.selfie_consent_body)
-                setPositiveButton(R.string.selfie_agree) { _, _ -> send() }
-            } else {
-                setTitle(R.string.selfie_turn_off_title)
-                setMessage(R.string.selfie_turn_off_body)
-                setPositiveButton(R.string.selfie_turn_off) { _, _ -> send() }
-            }
-            setNegativeButton(R.string.dialog_logout_batal, null)
-        }.show()
     }
 
     private fun showUser(view: View) {
@@ -210,6 +169,27 @@ class PrivacyFragment : BaseFragment(R.layout.fragment_privacy) {
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 .setData(Uri.fromParts("package", requireContext().packageName, null))
             startActivity(intent)
+        }
+    }
+
+    /** Status dibaca dari HP setiap kali halaman tampil, termasuk setelah kembali dari Pengaturan Android. */
+    override fun onResume() {
+        super.onResume()
+        val v = view ?: return
+        val ctx = requireContext()
+        fun granted(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(ctx, p) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        show(v, R.id.chipLocation, granted(android.Manifest.permission.ACCESS_FINE_LOCATION) ||
+            granted(android.Manifest.permission.ACCESS_COARSE_LOCATION))
+        show(v, R.id.chipCamera, granted(android.Manifest.permission.CAMERA))
+        show(v, R.id.chipNotif, androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled())
+    }
+
+    private fun show(view: View, id: Int, on: Boolean) {
+        view.findViewById<TextView>(id).apply {
+            setText(if (on) R.string.common_diizinkan else R.string.common_belum_diizinkan)
+            setBackgroundResource(if (on) R.drawable.bg_chip_success else R.drawable.bg_chip_warn)
+            setTextColor(androidx.core.content.ContextCompat.getColor(context, if (on) R.color.success else R.color.warn_text))
         }
     }
 }

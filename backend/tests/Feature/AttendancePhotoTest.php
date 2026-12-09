@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** Selfie bukti kehadiran: persetujuan, penyimpanan private, akses admin, hapus otomatis. */
+/** Selfie bukti kehadiran: wajib setiap absen, penyimpanan private, akses admin, hapus otomatis. */
 class AttendancePhotoTest extends TestCase
 {
     use DatabaseTransactions;
@@ -36,19 +36,18 @@ class AttendancePhotoTest extends TestCase
         ], $extra), ['Accept' => 'application/json']);
     }
 
-    public function test_tanpa_persetujuan_foto_tidak_disimpan_tapi_absen_tetap_sah(): void
+    public function test_absen_tanpa_foto_ditolak(): void
     {
-        $this->checkIn(['photo' => UploadedFile::fake()->image('wajah.jpg', 600, 800)])
-            ->assertCreated()
-            ->assertJsonPath('data.has_check_in_photo', false);
+        $this->checkIn()
+            ->assertStatus(422)
+            ->assertJsonPath('errors.photo.0', \App\Http\Requests\CheckInRequest::PHOTO_REQUIRED);
 
-        $this->assertNull(Attendance::first()->check_in_photo_path);
-        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame(0, Attendance::count());
     }
 
-    public function test_setelah_setuju_foto_disimpan_private_dikecilkan_dan_nama_acak(): void
+    public function test_foto_disimpan_private_dikecilkan_dan_nama_acak_tanpa_perlu_persetujuan(): void
     {
-        $this->postJson('/api/photo-consent', ['agree' => true])->assertOk()->assertJsonPath('user.photo_consent', true);
+        $this->assertNull($this->siti->photo_consent_at);
 
         $this->checkIn(['photo' => UploadedFile::fake()->image('siti-nip123.jpg', 2000, 1500)])
             ->assertCreated()
@@ -64,14 +63,13 @@ class AttendancePhotoTest extends TestCase
 
     public function test_bukan_gambar_ditolak(): void
     {
-        $this->postJson('/api/photo-consent', ['agree' => true]);
         $this->checkIn(['photo' => UploadedFile::fake()->create('virus.php', 10, 'application/x-php')])
             ->assertStatus(422)->assertJsonValidationErrors('photo');
+        $this->assertSame(0, Attendance::count());
     }
 
     public function test_hanya_admin_yang_bisa_melihat_foto(): void
     {
-        $this->postJson('/api/photo-consent', ['agree' => true]);
         $this->checkIn(['photo' => UploadedFile::fake()->image('wajah.jpg', 300, 400)])->assertCreated();
         $attendance = Attendance::first();
         $url = route('admin.absensi.foto', [$attendance->id, 'masuk']);
@@ -86,28 +84,19 @@ class AttendancePhotoTest extends TestCase
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
-    public function test_menarik_persetujuan_absen_berikutnya_tanpa_foto(): void
+    public function test_check_out_juga_wajib_foto(): void
     {
-        $this->postJson('/api/photo-consent', ['agree' => true]);
-        $this->postJson('/api/photo-consent', ['agree' => false])->assertOk()->assertJsonPath('user.photo_consent', false);
-        $this->assertNull($this->siti->fresh()->photo_consent_at);
-
-        $this->checkIn(['photo' => UploadedFile::fake()->image('wajah.jpg', 300, 400)])
-            ->assertCreated()->assertJsonPath('data.has_check_in_photo', false);
-        $this->assertSame([], Storage::disk('local')->allFiles());
-    }
-
-    public function test_selfie_saat_check_out_ikut_tersimpan(): void
-    {
-        $this->postJson('/api/photo-consent', ['agree' => true]);
-        $this->checkIn()->assertCreated();
+        $this->checkIn(['photo' => UploadedFile::fake()->image('masuk.jpg', 300, 400)])->assertCreated();
         $this->travelTo(now()->setTime(14, 5));
+        $gps = ['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => 0];
 
-        $this->post('/api/attendance/check-out', [
-            'latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => 0,
-            'photo' => UploadedFile::fake()->image('pulang.jpg', 480, 640),
-        ], ['Accept' => 'application/json'])->assertOk()
-            ->assertJsonPath('data.has_check_in_photo', false)
+        $this->post('/api/attendance/check-out', $gps, ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors('photo');
+        $this->assertNull(Attendance::first()->check_out_at);
+
+        $this->post('/api/attendance/check-out', $gps + ['photo' => UploadedFile::fake()->image('pulang.jpg', 480, 640)],
+            ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('data.has_check_in_photo', true)
             ->assertJsonPath('data.has_check_out_photo', true);
 
         Storage::disk('local')->assertExists(Attendance::first()->check_out_photo_path);

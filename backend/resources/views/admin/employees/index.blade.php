@@ -28,7 +28,7 @@
                     <th>Pegawai</th>
                     <th>NIP</th>
                     <th>Jenis kerja @include('admin.info', ['text' => 'Non-shift selalu shift Pagi Senin-Sabtu. Shift diatur per bulan di menu Roster.', 'pos' => 'below'])</th>
-                    <th>Peran &amp; status @include('admin.info', ['text' => 'Nonaktif = tidak bisa masuk aplikasi. Foto wajah = persetujuan selfie saat absen, diatur pegawai dari aplikasi.', 'pos' => 'below'])</th>
+                    <th>Peran &amp; status @include('admin.info', ['text' => 'Nonaktif = tidak bisa masuk aplikasi.', 'pos' => 'below'])</th>
                     <th>Aksi</th>
                 </tr>
                 </thead>
@@ -57,12 +57,6 @@
                             <span class="badge {{ $user->is_active ? 'aktif' : 'nonaktif' }}" style="margin-left:4px">
                                 {{ $user->is_active ? 'Aktif' : 'Nonaktif' }}
                             </span>
-                            @if ($user->role === 'pegawai')
-                                {{-- Persetujuan selfie saat absen, diatur pegawai sendiri dari aplikasi. --}}
-                                <small class="muted" style="display:block;margin-top:4px">
-                                    Foto wajah: {{ $user->photo_consent_at ? 'setuju sejak '.$user->photo_consent_at->translatedFormat('d M Y') : 'belum setuju' }}
-                                </small>
-                            @endif
                         </td>
                         <td data-label="Aksi">
                             <div class="actions">

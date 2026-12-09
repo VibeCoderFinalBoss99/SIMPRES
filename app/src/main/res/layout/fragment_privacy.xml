@@ -97,6 +97,7 @@
                         style="@style/T.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/chipLocation"
                         android:text="@string/common_diizinkan"
                         android:background="@drawable/bg_chip_success"
                         android:textColor="@color/success" />
@@ -149,6 +150,7 @@
                         style="@style/T.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/chipCamera"
                         android:text="@string/common_diizinkan"
                         android:background="@drawable/bg_chip_success"
                         android:textColor="@color/success" />
@@ -201,6 +203,7 @@
                         style="@style/T.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/chipNotif"
                         android:text="@string/common_diizinkan"
                         android:background="@drawable/bg_chip_success"
                         android:textColor="@color/success" />

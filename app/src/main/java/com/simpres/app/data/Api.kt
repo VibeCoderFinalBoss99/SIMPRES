@@ -4,7 +4,9 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.annotations.SerializedName
 import com.simpres.app.BuildConfig
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
@@ -275,3 +277,27 @@ private fun parseJson(body: ResponseBody): JsonObject? = try {
 } catch (e: Exception) {
     null
 }
+
+/** Field LocationBody untuk kiriman multipart (boolean ditulis 1/0 supaya lolos validasi Laravel). */
+fun LocationBody.toParts(): Map<String, RequestBody> {
+    val text = "text/plain".toMediaType()
+    return buildMap {
+        put("latitude", latitude.toString().toRequestBody(text))
+        put("longitude", longitude.toString().toRequestBody(text))
+        put("accuracy", accuracy.toString().toRequestBody(text))
+        put("is_mock", (if (isMock) "1" else "0").toRequestBody(text))
+        put("is_emulator", (if (isEmulator) "1" else "0").toRequestBody(text))
+        clientUuid?.let { put("client_uuid", it.toRequestBody(text)) }
+        deviceInfo?.let { put("device_info", it.toRequestBody(text)) }
+        source?.let { put("source", it.toRequestBody(text)) }
+    }
+}
+
+/** Foto wajah (JPEG) sebagai bagian "photo". */
+fun selfiePart(jpeg: ByteArray): MultipartBody.Part =
+    MultipartBody.Part.createFormData("photo", "selfie.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+
+/** Absen dengan foto wajah. Foto wajib untuk check-in dan check-out. */
+suspend fun SimpresApi.sendAttendance(kind: String, body: LocationBody, jpeg: ByteArray): AttendanceResponse =
+    if (kind == "check-out") checkOutWithPhoto(body.toParts(), selfiePart(jpeg))
+    else checkInWithPhoto(body.toParts(), selfiePart(jpeg))

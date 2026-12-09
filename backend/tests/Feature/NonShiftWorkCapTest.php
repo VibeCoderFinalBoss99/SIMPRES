@@ -57,11 +57,11 @@ class NonShiftWorkCapTest extends TestCase
         $this->travelTo(now()->setDate(2026, 11, 19)->setTime(7, 20)); // Kamis
         $budi = $this->makePegawai('2026-11-19', ['work_type' => 'non_shift']);
         Sanctum::actingAs($budi);
-        $gps = ['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => 0];
-        $this->post('/api/attendance/check-in', $gps, ['Accept' => 'application/json'])->assertCreated();
+        $gps = fn () => ['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => 0, 'photo' => $this->selfie()];
+        $this->post('/api/attendance/check-in', $gps(), ['Accept' => 'application/json'])->assertCreated();
 
         $this->travelTo(now()->setTime(16, 0));
-        $this->post('/api/attendance/check-out', $gps, ['Accept' => 'application/json'])->assertOk()
+        $this->post('/api/attendance/check-out', $gps(), ['Accept' => 'application/json'])->assertOk()
             ->assertJsonPath('work_info', 'Hari ini Anda bekerja 8 jam 40 menit, yang dihitung 7 jam (batas jam kerja Non-shift).')
             ->assertJsonPath('data.work_minutes', 420);
     }

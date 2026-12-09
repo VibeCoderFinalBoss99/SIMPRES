@@ -15,21 +15,24 @@ Dokumen ini menjelaskan bagaimana foto tersebut dilindungi, dari HP pegawai samp
 | Di mana foto disimpan? | Di folder private server (`storage/app/private/absen-foto`), bukan di folder publik website |
 | Apakah ada link foto yang bisa dibagikan? | Tidak. Foto hanya bisa dibuka lewat halaman Admin Web yang meminta login |
 | Berapa lama foto disimpan? | 90 hari, lalu dihapus otomatis. Jam dan lokasi absen tetap tersimpan |
-| Apakah pegawai wajib berfoto? | Tidak. Pegawai diminta persetujuan dulu dan bisa menolak atau menarik persetujuan kapan saja |
+| Apakah pegawai wajib berfoto? | Ya, mulai versi 0.5.6 setiap check-in dan check-out wajib dengan foto wajah, supaya tidak bisa titip absen |
 | Apakah database MySQL menyimpan fotonya? | Tidak. Database hanya menyimpan lokasi file (path), seperti foto tugas lapangan |
 | Apakah tercatat siapa yang membuka foto? | Ya. Setiap kali admin membuka foto, tercatat di log audit server |
 
-## 1. Persetujuan pegawai
+## 1. Foto wajib dan pemberitahuan kepada pegawai
 
 Foto wajah termasuk data pribadi yang dilindungi **UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi**.
-Karena itu SIMPRES meminta persetujuan dulu:
+Versi 0.5.0 sampai 0.5.5 memakai persetujuan yang bisa ditarik. Mulai versi 0.5.6 foto **wajib** untuk semua
+pegawai, karena tanpa foto titip absen (meminjam HP atau akun rekan) tidak bisa dibuktikan. Dasarnya adalah aturan
+kerja instansi, bukan persetujuan pribadi, jadi Puskesmas sebaiknya mengeluarkan surat edaran (lihat bagian akhir).
 
-1. Saat pertama kali absen, muncul penjelasan **"Foto wajah saat absen"**: untuk apa foto dipakai, siapa yang
-   bisa melihat, bahwa foto bukan untuk pengenalan wajah, dan bahwa foto dihapus setelah 90 hari.
-2. Pegawai memilih **Setuju** atau **Tidak, tanpa foto**. Keduanya tetap bisa absen.
-3. Waktu persetujuan dicatat di server (kolom `users.photo_consent_at`), sehingga bisa dibuktikan kapan pegawai setuju.
-4. Pegawai bisa mengubah pilihannya kapan saja di **Profil → Pengaturan & tampilan → Foto wajah saat absen**.
-   Setelah persetujuan ditarik, server tidak menyimpan foto lagi walaupun aplikasi mengirimnya.
+1. Saat pertama kali absen di sebuah HP, muncul penjelasan **"Foto wajah saat absen"**: untuk apa foto dipakai,
+   siapa yang bisa melihat, bahwa foto bukan untuk pengenalan wajah, dan bahwa foto dihapus setelah 90 hari.
+2. Kamera depan lalu terbuka. Jika kamera dibatalkan atau izin kamera ditolak, absen tidak dikirim dan pegawai
+   diminta mencoba lagi.
+3. Server menolak check-in dan check-out tanpa foto (HTTP 422), termasuk dari aplikasi versi lama.
+4. Kolom `users.photo_consent_at` dan endpoint `/photo-consent` tetap ada untuk aplikasi versi lama, tetapi tidak
+   lagi menentukan apakah foto disimpan.
 
 ## 2. Di HP pegawai (Android dan website, termasuk iPhone)
 

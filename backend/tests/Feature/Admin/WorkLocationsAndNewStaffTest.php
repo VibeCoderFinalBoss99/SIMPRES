@@ -37,7 +37,7 @@ class WorkLocationsAndNewStaffTest extends TestCase
         // Petugas check-in di tempat dinas (bukan di Puskesmas) dan diterima.
         Sanctum::actingAs($rina);
         $this->getJson('/api/me')->assertJsonPath('user.work_location.name', 'Pustu Bontomarannu');
-        $this->postJson('/api/attendance/check-in', ['latitude' => -5.0100100, 'longitude' => 119.6800100, 'accuracy' => 10, 'is_mock' => false])
+        $this->postJson('/api/attendance/check-in', ['latitude' => -5.0100100, 'longitude' => 119.6800100, 'accuracy' => 10, 'is_mock' => false, 'photo' => $this->selfie()])
             ->assertCreated();
     }
 

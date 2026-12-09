@@ -24,7 +24,7 @@ class AttendanceApiTest extends TestCase
 
     private function gps(float $lat = self::DEKAT_LAT, array $extra = []): array
     {
-        return array_merge(['latitude' => $lat, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false], $extra);
+        return array_merge(['latitude' => $lat, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false, 'photo' => $this->selfie()], $extra);
     }
 
     public function test_today_sebelum_absen_menunjukkan_belum_check_in(): void

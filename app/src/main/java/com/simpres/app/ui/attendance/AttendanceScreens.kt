@@ -28,6 +28,7 @@ import com.simpres.app.data.Outbox
 import com.simpres.app.data.PendingAttendance
 import com.simpres.app.data.Session
 import com.simpres.app.data.call
+import com.simpres.app.data.sendAttendance
 import com.simpres.app.ui.BaseFragment
 import com.simpres.app.ui.onClick
 import okhttp3.MediaType.Companion.toMediaType
@@ -160,7 +161,7 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
     }
     private val kind get() = arguments?.getString(AttendanceFlow.ARG_KIND) ?: AttendanceFlow.CHECK_IN
 
-    // Selfie bukti kehadiran: diambil sekali sebelum lokasi dikirim. Tidak wajib, absen tetap sah tanpa foto.
+    // Foto wajah bukti kehadiran: wajib, diambil sekali sebelum lokasi dikirim.
     private var selfie: ByteArray? = null
     private var selfieDone = false
     private val selfieCamera = registerForActivityResult(Selfie.FrontCamera()) { ok ->
@@ -179,19 +180,14 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
         if (granted) openSelfie() else skipped()
     }
 
-    /** Check-out tugas lapangan: foto wajib (tanpa pilihan "tanpa foto" dan tanpa dialog persetujuan selfie). */
+    /** Check-out tugas lapangan: teks kamera berbeda (foto saat pulang dari lokasi tugas). */
     private val dutyPhoto get() = kind == AttendanceFlow.CHECK_OUT && AttendanceFlow.fieldDuty
 
-    /** Foto tidak diambil: absen biasa lanjut tanpa foto, check-out tugas lapangan menunggu pegawai mencoba lagi. */
+    /** Foto tidak diambil (kamera dibatalkan atau izin ditolak): absen tidak dikirim, pegawai mencoba lagi. */
     private fun skipped() {
-        if (dutyPhoto) {
-            showStatus(getString(R.string.duty_photo_required), retry = true)
-            alert(getString(R.string.duty_photo_required))
-            return
-        }
-        toast(R.string.selfie_skipped)
-        selfieDone = true
-        start()
+        val msg = getString(if (dutyPhoto) R.string.duty_photo_required else R.string.selfie_required)
+        showStatus(msg, retry = true)
+        alert(msg)
     }
 
     override fun onReady(view: View) {
@@ -221,33 +217,21 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
         else permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
 
-    /** Persetujuan ditanyakan sekali. Setuju: kamera depan terbuka. Tidak setuju: absen tanpa foto. */
+    /** Foto wajib. Penjelasan singkat tampil sekali per pegawai di HP ini, lalu kamera depan terbuka. */
     private fun askSelfie() {
         val user = Session.user
         val prefs = requireContext().getSharedPreferences("simpres_selfie", android.content.Context.MODE_PRIVATE)
-        when {
-            dutyPhoto -> openSelfieWithPermission()
-            user == null -> { selfieDone = true; start() }
-            user.photoConsent -> openSelfieWithPermission()
-            prefs.getBoolean("declined_${user.id}", false) -> { selfieDone = true; start() }
-            else -> android.app.AlertDialog.Builder(requireContext())
-                .setTitle(R.string.selfie_consent_title)
-                .setMessage(R.string.selfie_consent_body)
-                .setCancelable(false)
-                .setPositiveButton(R.string.selfie_agree) { _, _ ->
-                    launch {
-                        val r = call { photoConsent(mapOf("agree" to true)) }
-                        if (r is ApiResult.Ok) { Session.user = r.value.user; openSelfieWithPermission() }
-                        else { toast(R.string.selfie_skipped); selfieDone = true; start() }
-                    }
-                }
-                .setNegativeButton(R.string.selfie_decline) { _, _ ->
-                    prefs.edit().putBoolean("declined_${user.id}", true).apply()
-                    selfieDone = true
-                    start()
-                }
-                .show()
-        }
+        val key = "notice_${user?.id}"
+        if (dutyPhoto || user == null || prefs.getBoolean(key, false)) return openSelfieWithPermission()
+        android.app.AlertDialog.Builder(requireContext())
+            .setTitle(R.string.selfie_consent_title)
+            .setMessage(R.string.selfie_consent_body)
+            .setCancelable(false)
+            .setPositiveButton(R.string.selfie_agree) { _, _ ->
+                prefs.edit().putBoolean(key, true).apply()
+                openSelfieWithPermission()
+            }
+            .show()
     }
 
     private fun openSelfieWithPermission() {
@@ -258,21 +242,6 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
     private fun openSelfie() {
         showStatus(getString(if (dutyPhoto) R.string.duty_photo_taking else R.string.selfie_taking), retry = false)
         runCatching { selfieCamera.launch(Selfie.uri(requireContext())) }.onFailure { skipped() }
-    }
-
-    /** Field LocationBody untuk kiriman multipart (boolean ditulis 1/0 supaya lolos validasi Laravel). */
-    private fun parts(body: com.simpres.app.data.LocationBody): Map<String, okhttp3.RequestBody> {
-        val text = "text/plain".toMediaType()
-        return buildMap {
-            put("latitude", body.latitude.toString().toRequestBody(text))
-            put("longitude", body.longitude.toString().toRequestBody(text))
-            put("accuracy", body.accuracy.toString().toRequestBody(text))
-            put("is_mock", (if (body.isMock) "1" else "0").toRequestBody(text))
-            put("is_emulator", (if (body.isEmulator) "1" else "0").toRequestBody(text))
-            body.clientUuid?.let { put("client_uuid", it.toRequestBody(text)) }
-            body.deviceInfo?.let { put("device_info", it.toRequestBody(text)) }
-            body.source?.let { put("source", it.toRequestBody(text)) }
-        }
     }
 
     private fun showStatus(text: String, retry: Boolean) {
@@ -300,15 +269,8 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
         val body = Locator.body(location, uuid)
         AttendanceFlow.kind = kind
         AttendanceFlow.accuracyM = location.accuracy.toDouble()
-        val photo = selfie
-        val result = call {
-            if (photo == null) {
-                if (kind == AttendanceFlow.CHECK_OUT) checkOut(body) else checkIn(body)
-            } else {
-                val part = MultipartBody.Part.createFormData("photo", "selfie.jpg", photo.toRequestBody("image/jpeg".toMediaType()))
-                if (kind == AttendanceFlow.CHECK_OUT) checkOutWithPhoto(parts(body), part) else checkInWithPhoto(parts(body), part)
-            }
-        }
+        val photo = selfie ?: return@launch skipped()
+        val result = call { sendAttendance(kind, body, photo) }
         when (result) {
             is ApiResult.Ok -> {
                 AttendanceFlow.attendance = result.value.data
@@ -333,7 +295,7 @@ class CheckInFragment : BaseFragment(R.layout.fragment_checkin) {
                 }
             }
             ApiResult.Offline -> {
-                Outbox.add(PendingAttendance(kind, body.copy(source = "offline"), LocalTime.now().toString()))
+                Outbox.add(kind, body.copy(source = "offline"), LocalTime.now().toString(), photo)
                 // Terkirim otomatis di latar belakang begitu internet tersambung, walaupun aplikasi ditutup.
                 com.simpres.app.data.Background.runSoon(requireContext())
                 replace(R.id.offlineSavedFragment)

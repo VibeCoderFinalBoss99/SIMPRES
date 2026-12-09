@@ -198,11 +198,14 @@ defineScreen('checkIn', {
         }
         setText(find(view, 'tvServerTime'), Format.nowTime());
         ['tvDistance', 'tvAccuracy', 'tvSchedule'].forEach(id => setText(find(view, id), '-'));
-        // Check-out tugas lapangan: foto wajib. Tanpa foto, tombol Coba lagi membuka kamera lagi.
+        // Foto wajah wajib setiap absen. Tanpa foto, tombol Coba lagi membuka kamera lagi.
         const duty = ctx.kind === 'check-out' && AttendanceFlow.fieldDuty;
         ctx.begin = () => takeSelfie(duty).then(photo => {
             if (!ctx.alive) return;
-            if (duty && !photo) { ctx.needPhoto = true; showStatus(view, S('duty_photo_required'), true); return alertDialog(S('duty_photo_required')); }
+            if (!photo) {
+                const msg = S(duty ? 'duty_photo_required' : 'selfie_required');
+                ctx.needPhoto = true; showStatus(view, msg, true); return alertDialog(msg);
+            }
             ctx.needPhoto = false;
             ctx.photo = photo;
             locateAndSend(view, ctx);
@@ -211,20 +214,19 @@ defineScreen('checkIn', {
         onClick(view, 'btnLocate', retry);
         onClick(view, 'btnAuto', retry);
         showMap(view, ctx, null);
-        // Selfie bukti kehadiran dulu (tidak wajib), lalu lokasi dikirim.
+        // Foto wajah dulu (wajib), lalu lokasi dikirim.
         ctx.begin();
     },
 });
 
 /**
- * Selfie saat absen (bukan pengenalan wajah). Kamera hanya bisa dibuka dari ketukan pengguna (aturan Safari iPhone),
- * jadi selalu lewat tombol di dialog. Hasil: Blob JPEG kecil tanpa EXIF, atau null (absen tanpa foto).
+ * Foto wajah saat absen (bukan pengenalan wajah), wajib. Kamera hanya bisa dibuka dari ketukan pengguna
+ * (aturan Safari iPhone), jadi selalu lewat tombol di dialog. Hasil: Blob JPEG kecil tanpa EXIF, atau null jika batal.
  */
-function takeSelfie(mandatory = false) {
+function takeSelfie(duty = false) {
     const user = Session.user;
     if (!user) return Promise.resolve(null);
-    const declinedKey = 'selfie_declined_' + user.id;
-    if (!mandatory && !user.photo_consent && store.get(declinedKey)) return Promise.resolve(null);
+    const noticeKey = 'selfie_notice_' + user.id;
     return new Promise(resolve => {
         const input = el('<input type="file" accept="image/*" capture="user" hidden>');
         document.body.appendChild(input);
@@ -236,7 +238,6 @@ function takeSelfie(mandatory = false) {
             input.remove();
             window.removeEventListener('focus', onReturn);
             document.removeEventListener('visibilitychange', onReturn);
-            if (!blob && !mandatory) toast(S('selfie_skipped'));
             resolve(blob);
         };
         input.addEventListener('change', async () => {
@@ -244,7 +245,7 @@ function takeSelfie(mandatory = false) {
             done(input.files[0] ? await compressSelfie(input.files[0]) : null);
         });
         input.addEventListener('cancel', () => done(null));
-        // Safari lama tidak punya event "cancel": jika pengguna kembali dari kamera tanpa foto, absen tetap lanjut.
+        // Safari lama tidak punya event "cancel": jika pengguna kembali dari kamera tanpa foto, dianggap batal.
         const onReturn = () => {
             if (document.visibilityState === 'hidden') return;
             setTimeout(() => { if (!picked) done(null); }, 3000);
@@ -256,26 +257,15 @@ function takeSelfie(mandatory = false) {
                 document.addEventListener('visibilitychange', onReturn);
             }, 500);
         };
-        if (mandatory) {
+        if (duty) {
             dialog({ title: S('duty_photo_title'), message: S('duty_photo_body'), cancelable: false,
                 buttons: [{ text: S('web_selfie_take'), onClick: open }] });
-        } else if (user.photo_consent) {
-            dialog({
-                title: S('selfie_consent_title'), message: S('web_selfie_body'), cancelable: false,
-                buttons: [{ text: S('selfie_decline'), onClick: () => done(null) }, { text: S('web_selfie_take'), onClick: open }],
-            });
         } else {
+            // Penjelasan lengkap hanya pertama kali; berikutnya cukup tombol Ambil Foto.
+            const first = !store.get(noticeKey);
             dialog({
-                title: S('selfie_consent_title'), message: S('selfie_consent_body'), cancelable: false,
-                buttons: [
-                    { text: S('selfie_decline'), onClick: () => { store.set(declinedKey, true); done(null); } },
-                    {
-                        text: S('selfie_agree'), onClick: () => {
-                            open(); // dibuka langsung di dalam ketukan, baru persetujuan dikirim ke server
-                            api.photoConsent({ agree: true }).then(r => { if (r.ok) Session.user = r.value.user; });
-                        },
-                    },
-                ],
+                title: S('selfie_consent_title'), message: S(first ? 'selfie_consent_body' : 'web_selfie_body'), cancelable: false,
+                buttons: [{ text: S('web_selfie_take'), onClick: () => { store.set(noticeKey, true); open(); } }],
             });
         }
     });
@@ -321,13 +311,7 @@ async function locateAndSend(view, ctx) {
     const body = Locator.body(location, uuid);
     AttendanceFlow.kind = ctx.kind;
     AttendanceFlow.accuracyM = location.accuracy;
-    let payload = body;
-    if (ctx.photo) {
-        // Dengan selfie: dikirim sebagai form (boolean ditulis 1/0 supaya lolos validasi server).
-        payload = new FormData();
-        Object.entries(body).forEach(([k, v]) => { if (v !== null && v !== undefined) payload.append(k, typeof v === 'boolean' ? (v ? '1' : '0') : v); });
-        payload.append('photo', ctx.photo, 'selfie.jpg');
-    }
+    const payload = attendanceForm(body, ctx.photo);
     const r = ctx.kind === 'check-out' ? await api.checkOut(payload) : await api.checkIn(payload);
     ctx.busy = false;
     if (!ctx.alive) return;
@@ -337,7 +321,8 @@ async function locateAndSend(view, ctx) {
         AttendanceFlow.workInfo = r.value.work_info || null;
         replace(ctx.kind === 'check-out' ? 'checkOutSuccess' : 'checkInSuccess');
     } else if (r.offline) {
-        Outbox.add({ kind: ctx.kind, body: { ...body, source: 'offline' }, savedAt: new Date().toTimeString().slice(0, 8) });
+        Outbox.add({ kind: ctx.kind, body: { ...body, source: 'offline' }, savedAt: new Date().toTimeString().slice(0, 8),
+            photo: await blobToDataUrl(ctx.photo) });
         replace('offlineSaved');
     } else {
         AttendanceFlow.message = r.message;

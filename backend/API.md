@@ -168,7 +168,7 @@ Dengan token. Persetujuan foto wajah (selfie) saat absen, sesuai UU No. 27/2022 
 {"agree": true}
 ```
 Respons 200: `{"message": "...", "user": { ..., "photo_consent": true }}`. `agree: false` menarik persetujuan;
-absen berikutnya tidak menyimpan foto walaupun dikirim. Penjelasan keamanan: `docs/KEAMANAN_FOTO_ABSEN.md`.
+sejak 0.5.6 nilai ini tidak dipakai lagi karena foto wajib (endpoint tetap ada untuk aplikasi versi lama). Penjelasan keamanan: `docs/KEAMANAN_FOTO_ABSEN.md`.
 
 ### 1.2 `POST /logout`
 
@@ -232,7 +232,7 @@ Request:
 | client_uuid | opsional, UUID buatan HP. Jika dikirim ulang, server mengembalikan data yang sama (200) tanpa membuat data baru |
 | source | opsional, `online` (bawaan) atau `offline` jika dikirim dari antrean HP |
 | device_info | opsional, maksimal 255 karakter |
-| photo | opsional, selfie bukti kehadiran: gambar JPEG/PNG/WebP maksimal 4 MB. Kirim sebagai `multipart/form-data` (boolean ditulis `1`/`0`). Disimpan hanya jika pegawai sudah menyetujui (`photo_consent`) |
+| photo | **wajib** (mulai 0.5.6), foto wajah bukti kehadiran: gambar JPEG/PNG/WebP maksimal 4 MB. Kirim sebagai `multipart/form-data` (boolean ditulis `1`/`0`). Tanpa foto: 422 `errors.photo` |
 
 Respons 201:
 ```json
@@ -279,7 +279,7 @@ Pesan lain: `Akurasi GPS terlalu rendah (500 m, maksimal 100 m). ...`, `Terdetek
 
 ### 2.3 `POST /attendance/check-out`
 
-Body sama dengan check-in (`client_uuid` tidak dipakai), termasuk `photo` opsional untuk selfie saat pulang. Aturan lokasi sama dengan check-in.
+Body sama dengan check-in (`client_uuid` tidak dipakai), termasuk `photo` yang **wajib** (foto wajah saat pulang). Aturan lokasi sama dengan check-in.
 
 Respons 200: `{"message": "Check-out berhasil.", "data": { ...check_out_at dan koordinat pulang terisi... }}`
 

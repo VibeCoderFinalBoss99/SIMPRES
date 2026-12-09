@@ -313,28 +313,6 @@ defineScreen('config', {
                 setText(themeValue, ThemeMode.label());
             });
         });
-        // Foto wajah saat absen: pegawai bisa menyetujui atau menarik persetujuan kapan saja (UU PDP).
-        const selfieValue = find(view, 'tvSelfieValue');
-        const showSelfie = () => setText(selfieValue, S(Session.user?.photo_consent ? 'config_selfie_on' : 'config_selfie_off'));
-        showSelfie();
-        onClick(view, 'rowSelfie', () => {
-            const user = Session.user;
-            if (!user) return;
-            const turnOn = !user.photo_consent;
-            const send = async () => {
-                const r = await api.photoConsent({ agree: turnOn });
-                if (!r.ok) return showFailure(r);
-                Session.user = r.value.user;
-                store.set('selfie_declined_' + user.id, !turnOn);
-                toast(r.value.message);
-                showSelfie();
-            };
-            dialog({
-                title: S(turnOn ? 'selfie_consent_title' : 'selfie_turn_off_title'),
-                message: S(turnOn ? 'selfie_consent_body' : 'selfie_turn_off_body'),
-                buttons: [{ text: S('dialog_logout_batal') }, { text: S(turnOn ? 'selfie_agree' : 'selfie_turn_off'), onClick: send }],
-            });
-        });
         onClick(view, 'btnSave', () => { toast(S('msg_saved')); back(); });
     },
 });
@@ -392,6 +370,20 @@ defineScreen('privacy', {
         onClickEl(btn, () => alertDialog(/iPhone|iPad/.test(navigator.userAgent)
             ? 'Buka Pengaturan iPhone > Privasi & Keamanan > Layanan Lokasi > Safari (atau SIMPRES jika sudah ditambahkan ke Layar Utama), lalu pilih "Saat Digunakan" dan nyalakan Lokasi Akurat.'
             : 'Ketuk ikon gembok di samping alamat situs, lalu izinkan Lokasi untuk SIMPRES.', 'Izin lokasi'));
+        // Status izin dibaca dari browser, bukan teks tetap. Browser yang tidak bisa ditanya (misalnya kamera di
+        // Safari) menampilkan "Ditanya saat dipakai".
+        const show = (id, state) => {
+            const chip = find(view, id);
+            const [label, bg, color] = state === 'granted' ? [S('common_diizinkan'), 'bg_chip_success', 'success']
+                : state === 'unknown' ? ['Ditanya saat dipakai', 'bg_chip_neutral', 'ink_muted']
+                : [S('common_belum_diizinkan'), 'bg_chip_warn', 'warn_text'];
+            setText(chip, label); setBg(chip, bg); setColor(chip, color);
+        };
+        const ask = name => navigator.permissions?.query({ name }).then(r => r.state).catch(() => 'unknown')
+            ?? Promise.resolve('unknown');
+        ask('geolocation').then(st => show('chipLocation', st));
+        ask('camera').then(st => show('chipCamera', st));
+        show('chipNotif', !('Notification' in window) ? 'unknown' : Notification.permission);
     },
 });
 

@@ -32,7 +32,7 @@ class AttendanceRulesTest extends TestCase
 
     private function gps(array $extra = []): array
     {
-        return array_merge(['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false], $extra);
+        return array_merge(['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false, 'photo' => $this->selfie()], $extra);
     }
 
     public function test_zona_waktu_aplikasi_wita(): void

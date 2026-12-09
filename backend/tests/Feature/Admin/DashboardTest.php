@@ -63,6 +63,7 @@ class DashboardTest extends TestCase
         Sanctum::actingAs($siti);
         $this->postJson('/api/attendance/check-in', [
             'latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG, 'accuracy' => 10, 'is_mock' => false,
+            'photo' => $this->selfie(),
         ])->assertCreated();
 
         $this->app['auth']->shouldUse('web');

@@ -76,6 +76,9 @@ class AttendanceController extends Controller
         }
 
         $photo = $this->photo($request);
+        if (! $photo) {
+            return $this->unreadablePhoto($result['distance_m']);
+        }
         try {
             $attendance = Attendance::create([
                 'user_id' => $user->id,
@@ -131,15 +134,14 @@ class AttendanceController extends Controller
         }
 
         $attendance = $result['attendance'];
-        // Check-out tugas lapangan wajib foto (bukti pulang dari lokasi tugas), disimpan tanpa perlu persetujuan selfie.
-        if ($result['field_duty']) {
-            if (! $request->hasFile('photo')) {
-                return response()->json([
-                    'message' => 'Check-out tugas lapangan wajib dengan foto. Ambil foto saat pulang lalu kirim lagi.',
-                    'distance_m' => $result['distance_m'],
-                ], 422);
-            }
-            $dutyPhoto = AttendancePhoto::store($request->file('photo'));
+        // Foto wajib, termasuk check-out tugas lapangan (bukti pulang dari lokasi tugas).
+        $photo = $this->photo($request);
+        if (! $photo) {
+            return $this->unreadablePhoto($result['distance_m']);
+        }
+        if ($attendance->check_out_photo_path) {
+            // Check-out diulang di hari yang sama: foto lama diganti foto terbaru.
+            Storage::delete($attendance->check_out_photo_path);
         }
         $attendance->update([
             'check_out_at' => now(),
@@ -147,7 +149,7 @@ class AttendanceController extends Controller
             'check_out_lng' => $request->longitude,
             'check_out_accuracy_m' => $request->accuracy,
             'check_out_distance_m' => $result['distance_m'],
-            'check_out_photo_path' => ($result['field_duty'] ? $dutyPhoto : $this->photo($request)) ?? $attendance->check_out_photo_path,
+            'check_out_photo_path' => $photo,
         ]);
 
         $early = $this->validator->earlyLeaveMinutes(
@@ -218,16 +220,21 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Selfie bukti kehadiran: disimpan hanya jika pegawai sudah menyetujui. Foto tidak memengaruhi sah atau
-     * tidaknya absen (keputusan tetap dari lokasi dan jadwal).
+     * Foto wajah (selfie) bukti kehadiran, wajib setiap absen. Foto tidak dicocokkan otomatis;
+     * sah atau tidaknya absen tetap dari lokasi dan jadwal. Null jika file bukan gambar yang bisa dibaca.
      */
     private function photo(Request $request): ?string
     {
         AttendancePhoto::pruneDaily();
-        if (! $request->hasFile('photo') || ! $request->user()->photo_consent_at) {
-            return null;
-        }
 
-        return AttendancePhoto::store($request->file('photo'));
+        return $request->hasFile('photo') ? AttendancePhoto::store($request->file('photo')) : null;
+    }
+
+    private function unreadablePhoto(?float $distance): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Foto wajah tidak bisa dibaca. Ambil ulang foto lalu kirim lagi.',
+            'distance_m' => $distance,
+        ], 422);
     }
 }

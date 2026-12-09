@@ -67,10 +67,9 @@ class FieldDutyCheckInOutTest extends TestCase
         $this->approvedDuty();
         $this->travelTo(now()->setTime(14, 5));
 
-        $this->checkOut()->assertStatus(422)
-            ->assertJsonPath('message', 'Check-out tugas lapangan wajib dengan foto. Ambil foto saat pulang lalu kirim lagi.');
+        $this->checkOut()->assertStatus(422)->assertJsonValidationErrors('photo');
 
-        // Dengan foto: diterima tanpa konfirmasi admin walaupun jauh dari Puskesmas, dan tanpa persetujuan selfie.
+        // Dengan foto: diterima tanpa konfirmasi admin walaupun jauh dari Puskesmas.
         $this->checkOut(['photo' => UploadedFile::fake()->image('pulang.jpg', 600, 800)])
             ->assertOk()->assertJsonPath('data.has_check_out_photo', true);
 
@@ -83,11 +82,11 @@ class FieldDutyCheckInOutTest extends TestCase
     {
         Sanctum::actingAs($this->siti);
         $this->post('/api/attendance/check-in', ['latitude' => self::DEKAT_LAT, 'longitude' => self::PUSKESMAS_LNG,
-            'accuracy' => 10, 'is_mock' => 0], ['Accept' => 'application/json'])->assertCreated();
+            'accuracy' => 10, 'is_mock' => 0, 'photo' => $this->selfie()], ['Accept' => 'application/json'])->assertCreated();
         $this->travelTo(now()->setTime(14, 5));
 
         $this->checkOut(['photo' => UploadedFile::fake()->image('pulang.jpg')])
-            ->assertStatus(422)->assertJsonFragment(['distance_m' => $this->checkOut()->json('distance_m')]);
+            ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'luar radius'));
         $this->assertNull(Attendance::where('user_id', $this->siti->id)->first()->check_out_at);
     }
 
